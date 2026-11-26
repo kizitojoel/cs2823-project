@@ -25,9 +25,17 @@ Video-derived 3D labels close >= half the gap between robot-only training and gr
 
 ## Compute (Kempner)
 - NEVER run training/inference on the login node. Submit with `sbatch exp/<name>.sbatch`.
-- Partition: TODO   Account: TODO   Env: `conda activate ms-dp`
-- Data root: TODO   Scratch: TODO
+- Partition: kempner_h100 (smoke runs: gpu_test)   Account: kempner_undergrads (max 4 GPUs at once)   Env: `conda activate ms-dp`
+- Data root: /n/holylabs/kempner_undergrads/Lab/jkizito/cs2823-project   Scratch: /n/netscratch/kempner_undergrads/Lab/jkizito/cs2823-project
+- Home /n/home13/jkizito (95 GB quota): code at `~/cs2823-project`, demos at `~/.maniskill`. Conda: `module load Mambaforge/23.11.0-fasrc01`; envs land on lab storage (`/n/holylabs/LABS/kempner_undergrads/Lab/jkizito/conda/envs`).
 - Every run writes `results/<run_id>/{config.yaml,metrics.json}`; run_id = `<exp>_<YYYYMMDD-HHMM>`.
+
+## Remote workflow
+- Local Mac repo is the source of truth. Edit code only locally, never on the cluster. Commit locally after each working step.
+- Cluster = SSH host `kempner`; the user opens the connection (`ssh -fN kempner`). Never log in. Always `ssh -o BatchMode=yes kempner '...'`; if it fails, stop and ask the user to reconnect.
+- Push code: `rsync -av -e "ssh -o BatchMode=yes" --exclude '.git' --exclude 'paper/' --exclude 'results/' --exclude 'data/' --exclude 'logs/' --exclude 'third_party/' ./ kempner:~/cs2823-project/`
+- Pull results: `rsync -av -e "ssh -o BatchMode=yes" kempner:~/cs2823-project/results/ ./results/`
+- Never `rsync --delete`. Anything over a minute runs under SLURM (salloc/sbatch), not a bare ssh command.
 
 ## Repo layout
 - `paper/` is a SEPARATE git repo (remote = Overleaf), gitignored by the main repo.

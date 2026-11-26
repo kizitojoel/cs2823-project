@@ -2,8 +2,8 @@
 # Robot-only reference: ManiSkill Diffusion Policy (state), 3 tasks x N in {10,25,50} x 3 seeds = 27 array tasks.
 # Running N up to the full demo count later also gives a "more real data" reference.
 #SBATCH --job-name=dp_robotonly
-#SBATCH --partition=<PARTITION>
-#SBATCH --account=<ACCOUNT>
+#SBATCH --partition=kempner_h100
+#SBATCH --account=kempner_undergrads
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
@@ -17,6 +17,7 @@ I=$SLURM_ARRAY_TASK_ID
 TASK=${TASKS[$((I / 9))]}; MAXSTEPS=${STEPS[$((I / 9))]}
 N=${NS[$(((I / 3) % 3))]}; SEED=${SEEDS[$((I % 3))]}
 ROOT=${SLURM_SUBMIT_DIR}
+module load Mambaforge/23.11.0-fasrc01
 source "$(conda info --base)/etc/profile.d/conda.sh"; conda activate ms-dp
 cd "$ROOT/third_party/ManiSkill/examples/baselines/diffusion_policy"
 RUN=robotonly_${TASK}_N${N}_s${SEED}

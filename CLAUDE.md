@@ -1,25 +1,31 @@
 # CLAUDE.md — project context (keep under ~60 lines; update at end of every session)
 
 ## Question
-Can we recover accurate 3D robot trajectories from ordinary (monocular, uncalibrated) video,
-and does adding recovered trajectories to a training set improve downstream robot learning?
+Source of truth: the CS 2823r proposal "Lifting Video into 3D Supervision for Robot Policies".
+Are monocular 4D reconstructions of RGB-only, action-free video good enough to serve as training
+targets for a robot policy, and how fast does task success fall as reconstruction error grows?
 
 ## Hypothesis
-TODO: one falsifiable sentence (e.g. "Policies trained on real + recovered data beat real-only at equal real-data budget").
+Video-derived 3D labels close >= half the gap between robot-only training and ground-truth 3D labels at 10 or 25 robot demos.
 
 ## Method (5 lines max)
-1. TODO
-2. TODO
-3. TODO
+1. Sim: ManiSkill3, Franka Panda, PushCube-v1 / PickCube-v1 / StackCube-v1 (EE delta control). ~300 action-free videos per task from random camera poses; 10/25/50 robot demos with actions.
+2. Extract: SAM 2 masks -> ~64 query points each on object and gripper -> SpatialTrackerV2 3D tracks -> per-frame rigid fit (Umeyama in RANSAC) -> 6-DoF object + EE trajectories; gripper state from finger-cluster distance; scale from one known length.
+3. Video head predicts next 8 steps: EE pose change, gripper state, 3D motion of 32 object keypoints. Test time uses the robot action head only.
+4. Head designs, same robot demos: (A) one shared trajectory head for both sources, (B) separate video + robot heads on shared trunk (HPT-style), (C) shared trajectory head + separate robot action head.
+5. Noise curve: 0.5-4 cm noise on GT labels; place measured reconstruction error on it.
 
 ## Data / baselines / metrics
-- Datasets: TODO (path on cluster: TODO)
-- Baselines: TODO
-- Metrics: TODO (e.g. trajectory ATE/RPE in meters; downstream success rate)
+- Demos: ~/.maniskill/demos/<task>/motionplanning/trajectory.state.pd_ee_delta_pos.physx_cpu.h5
+- Baselines: robot demos alone; HPT-style 2D box labels; ATM-style 2D tracks; GT 3D labels (upper bound). Reconstruction baselines: VGGT + 2D tracker; D4RT if time.
+- Policy metric: success over 100 held-out episodes per task, 3 seeds.
+- Reconstruction metrics: pose error (cm, deg), gripper-state accuracy, TAPVid-3D metrics.
+- Fallbacks: ray-traced renderer if tracking is poor; lift 2D tracks with sim depth; drop StackCube / 2 seeds if compute-limited.
+- exp/baseline_realonly.sbatch = robot-only reference using ManiSkill's Diffusion Policy baseline (NOT the trunk+heads model, which still has to be built).
 
 ## Compute (Kempner)
 - NEVER run training/inference on the login node. Submit with `sbatch exp/<name>.sbatch`.
-- Partition: TODO   Account: TODO   Env: `conda activate TODO`
+- Partition: TODO   Account: TODO   Env: `conda activate ms-dp`
 - Data root: TODO   Scratch: TODO
 - Every run writes `results/<run_id>/{config.yaml,metrics.json}`; run_id = `<exp>_<YYYYMMDD-HHMM>`.
 
@@ -35,6 +41,13 @@ TODO: one falsifiable sentence (e.g. "Policies trained on real + recovered data 
 |---|---|---|---|---|
 
 ## Next TODOs
-1. TODO
-2. TODO
-3. TODO
+1. Reconstruction check FIRST: SpatialTrackerV2 on 10 rendered PushCube videos, pose error vs sim GT. (Geometry check with true depth before that.)
+2. Build small trunk + heads model (state inputs). Robot-only baseline = this model with the video head off.
+3. Pilot gate (1 seed, PushCube, N=25): robot-only vs GT 3D labels. Only if GT labels beat robot-only do the full runs.
+
+## Compute rules (no wasted GPU)
+- Do NOT submit exp/baseline_realonly.sbatch as-is: it trains ManiSkill's stock Diffusion Policy, which is not the paper's model. Keep it only as a template.
+- Every new job type: one short smoke run (a few hundred iterations) before any array job.
+- One week scope: PushCube core, PickCube second, StackCube cut. State inputs only.
+- Cache extraction outputs; never re-run reconstruction for a new policy condition.
+- No per-condition hyperparameter tuning. Fixed eval seeds across conditions.

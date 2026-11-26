@@ -50,7 +50,7 @@ Video-derived 3D labels close >= half the gap between robot-only training and gr
 |---|---|---|---|---|
 
 ## Next TODOs
-1. Reconstruction check FIRST: SpatialTrackerV2 on 10 rendered PushCube videos, pose error vs sim GT. (Geometry check with true depth before that.)
+1. Reconstruction check FIRST: SpatialTrackerV2 on the 10 rendered PushCube videos, pose error vs sim GT. Test set done: `exp/render_videos.py` -> cluster `data/recon_check/` (10 demos x 3 cameras, 815 MB; `data/` links to the data root; conventions in `CONVENTIONS.md`). Geometry check with true depth: `notebooks/geometry_check.ipynb`.
 2. Build small trunk + heads model (state inputs). Robot-only baseline = this model with the video head off.
 3. Pilot gate (1 seed, PushCube, N=25): robot-only vs GT 3D labels. Only if GT labels beat robot-only do the full runs.
 

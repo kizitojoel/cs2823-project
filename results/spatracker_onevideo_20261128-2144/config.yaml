@@ -1,0 +1,10 @@
+exp: spatracker_onevideo
+date: 2026-11-28
+slurm_job: 64596382
+video: data/recon_check/ep_000/cam_0   # PushCube-v1 demo 0, 72 frames, 512x512, 20 fps
+tracker: SpatialTrackerV2 offline, upstream commit 7e12274, settings as upstream inference.py (stage=1, iters_track=4, query_no_BA=True, fixed_cam=False, replace_ratio=0.2, track_num=756)
+modes:
+  rgbd: true depth + true camera intrinsics/extrinsics
+  rgb: RGB only (depth and cameras from the VGGT front end; frames resized to 518x518)
+queries: 64 on cube + 64 on panda_hand, sampled inside simulator masks on frame 0 (seed 0)
+eval: exp/eval_tracks.py (camera frame; tracks matched to queries by frame-0 position; "scaled" = one global scale chosen with ground truth)

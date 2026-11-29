@@ -29,6 +29,7 @@ Video-derived 3D labels close >= half the gap between robot-only training and gr
 - Data root: /n/holylabs/kempner_undergrads/Lab/jkizito/cs2823-project   Scratch: /n/netscratch/kempner_undergrads/Lab/jkizito/cs2823-project
 - Home /n/home13/jkizito (95 GB quota): code at `~/cs2823-project`, demos at `~/.maniskill`. Conda: `module load Mambaforge/23.11.0-fasrc01`; envs land on lab storage (`/n/holylabs/LABS/kempner_undergrads/Lab/jkizito/conda/envs`).
 - Setup done 2026-11-26 (`sbatch exp/setup_maniskill.sbatch`, ~75 min, mostly slow pip downloads): torch 2.8.0+cu128, mani_skill 3.0.1. PushCube-v1 ships 1000 demos; 999 survive replay to state/pd_ee_delta_pos.
+- SpatialTrackerV2 installed 2026-11-27: env `spatrack2` (py3.11, torch 2.4.1+cu124), code `third_party/SpaTrackerV2` @ 7e12274, weights in the HF cache. Jobs must `source exp/spatracker_env.sh` (sets HF_HOME etc. on lab storage). Load check: `exp/check_spatracker.sbatch`. Not yet run on any video.
 - Every run writes `results/<run_id>/{config.yaml,metrics.json}`; run_id = `<exp>_<YYYYMMDD-HHMM>`.
 
 ## Remote workflow

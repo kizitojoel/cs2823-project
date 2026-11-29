@@ -30,7 +30,8 @@ def n_params(m): return sum(p.numel() for p in m.parameters()) / 1e6
 front = VGGT4Track.from_pretrained("Yuxihenry/SpatialTrackerV2_Front").eval().to("cuda")
 print(f"LOADED front end: {n_params(front):.0f}M params", flush=True)
 for name in ("Offline", "Online"):
-    model = Predictor.from_pretrained(f"Yuxihenry/SpatialTrackerV2-{name}").eval().to("cuda")
+    model = Predictor.from_pretrained(f"Yuxihenry/SpatialTrackerV2-{name}")
+    model.eval(); model.to("cuda")  # as upstream does: these do not return the model, so no chaining
     print(f"LOADED {name} tracker: {n_params(model):.0f}M params", flush=True)
     del model
 print(f"GPU memory allocated with front end loaded: {torch.cuda.memory_allocated() / 1e9:.1f} GB")

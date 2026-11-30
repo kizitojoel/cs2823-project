@@ -1,0 +1,26 @@
+batch: 256
+cond: gt
+demo: /n/home13/jkizito/.maniskill/demos/PushCube-v1/motionplanning/trajectory.state.pd_ee_delta_pos.physx_cpu.h5
+design: B
+env_id: PushCube-v1
+eval_seed0: 100000
+eval_steps: 100
+exec_horizon: 4
+exp: pilot
+horizon: 8
+label_noise_cm: 0.0
+lr: 0.001
+n_demos: 2
+n_eval: 100
+n_keypoints: 32
+results: results
+run_id: pilot-gtB-N2-s2_20261130-1523
+seed: 2
+slurm_job: '65049807'
+stamp: 20261130-1523
+steps: 1000
+trace: 0
+traj_weight: 1.0
+video_pool:
+- 600
+- 899

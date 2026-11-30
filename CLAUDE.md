@@ -21,11 +21,11 @@ Video-derived 3D labels close >= half the gap between robot-only training and gr
 - Policy metric: success over 100 held-out episodes per task, 3 seeds.
 - Reconstruction metrics: pose error (cm, deg), gripper-state accuracy, TAPVid-3D metrics.
 - Fallbacks: ray-traced renderer if tracking is poor; lift 2D tracks with sim depth; drop StackCube / 2 seeds if compute-limited.
-- exp/baseline_realonly.sbatch = robot-only reference using ManiSkill's Diffusion Policy baseline (NOT the trunk+heads model, which still has to be built).
+- Policy = `exp/train_policy.py` (small MLP trunk + action head + trajectory head; 14 video-recoverable state inputs, relative positions; 1000 steps, chosen on validation seeds 200000+). `exp/baseline_realonly.sbatch` is ManiSkill's stock Diffusion Policy template, NOT this model.
 
 ## Compute (Kempner)
 - NEVER run training/inference on the login node. Submit with `sbatch exp/<name>.sbatch`.
-- Partition: kempner_h100 (smoke runs: gpu_test)   Account: kempner_undergrads (max 4 GPUs at once)   Env: `conda activate ms-dp`
+- Partition: kempner_h100 (ManiSkill needs Vulkan: CPU nodes and gpu_test fail)   Account: kempner_undergrads (max 4 GPUs at once)   Env: `conda activate ms-dp`
 - Data root: /n/holylabs/kempner_undergrads/Lab/jkizito/cs2823-project   Scratch: /n/netscratch/kempner_undergrads/Lab/jkizito/cs2823-project
 - Home /n/home13/jkizito (95 GB quota): code at `~/cs2823-project`, demos at `~/.maniskill`. Conda: `module load Mambaforge/23.11.0-fasrc01`; envs land on lab storage (`/n/holylabs/LABS/kempner_undergrads/Lab/jkizito/conda/envs`).
 - Setup done 2026-11-26 (`sbatch exp/setup_maniskill.sbatch`, ~75 min, mostly slow pip downloads): torch 2.8.0+cu128, mani_skill 3.0.1. PushCube-v1 ships 1000 demos; 999 survive replay to state/pd_ee_delta_pos.
@@ -49,11 +49,16 @@ Video-derived 3D labels close >= half the gap between robot-only training and gr
 ## Current results
 | run_id | method | metric | value | notes |
 |---|---|---|---|---|
+| pilot-robot-N{5,10,25}-s{1,2,3}_20261130-1523 | robot demos only | success_once, 100 test eps, mean±sd over 3 seeds | 0.14±0.07 / 0.32±0.25 / 0.51±0.24 | N=5/10/25 |
+| pilot-gtB-N{5,10,25}-s{1,2,3}_20261130-1523 | + true 3D labels, 300 action-free demos, design B | same | 0.35±0.04 / 0.60±0.09 / 0.84±0.03 | pilot gate passed |
+| spatracker_onevideo{,_cam1}_20261128 | SpatialTrackerV2, ep_000 | cube position error | 0.3 cm true depth (unoccluded); ~3 cm RGB-only after GT scale | lost under occlusion (cam_0) |
 
 ## Next TODOs
-1. Reconstruction check FIRST: SpatialTrackerV2 on the 10 rendered PushCube videos, pose error vs sim GT. Test set done: `exp/render_videos.py` -> cluster `data/recon_check/` (10 demos x 3 cameras, 815 MB; `data/` links to the data root; conventions in `CONVENTIONS.md`). Geometry check with true depth: `notebooks/geometry_check.ipynb`. First tracker run (1 video, `results/spatracker_onevideo_20261128-2144`): with true depth the static cube is right to ~0.1 cm, but the tracks do NOT follow the cube once the gripper occludes and pushes it (error = full 11 cm motion); RGB-only depth is ~10% off in scale. Unoccluded camera (`results/spatracker_onevideo_cam1_20261128-2227`): true depth follows the pushed cube to 0.3 cm, so the failure is occlusion; RGB-only scale error flips sign between views (0.90 vs 1.14). Next: all 30 videos; decide camera placement / occlusion handling.
-2. Build small trunk + heads model (state inputs). Robot-only baseline = this model with the video head off.
-3. Pilot gate (1 seed, PushCube, N=25): robot-only vs GT 3D labels. Only if GT labels beat robot-only do the full runs.
+Scope (decided 2026-11-30): minimal proof of concept for the class project = PushCube only, one head design (B), noise curve as the main result.
+1. Noise curve: `--cond gt --label-noise-cm` 0.5/1/2/4 at N=25 (maybe N=10), 3 seeds, test seeds 100000+.
+2. Reconstruction error markers: SpatialTrackerV2 on all 30 videos of cluster `data/recon_check/` (`exp/run_spatracker.py`, `exp/eval_tracks.py`; tracker returns tracks out of query order). So far: accurate with true depth when visible, loses the cube under gripper occlusion, RGB-only scale/focal errors vary per view.
+3. Stretch: train on labels actually reconstructed from ~100 unoccluded videos. Then figure/table via `make_paper_assets.py`.
+Dev runs (superseded pilot with absolute inputs, training-length sweeps) are in `results_dev/` (gitignored), not `results/`.
 
 ## Compute rules (no wasted GPU)
 - Do NOT submit exp/baseline_realonly.sbatch as-is: it trains ManiSkill's stock Diffusion Policy, which is not the paper's model. Keep it only as a template.

@@ -122,6 +122,8 @@ def train(args, n_demos, h5, device):
     use_video = args.cond != "robot"
     if use_video:
         xv, _, yv = cat([make_samples(load_demo(h5, i), kp_local, args.label_noise_cm / 100, rng) for i in VIDEO_POOL])
+        if args.shuffle_labels:  # control: targets no longer correspond to their inputs (no usable information)
+            yv = yv[torch.randperm(len(yv), device=device)]
         if args.design == "C":
             xv, yv = torch.cat([xv, xr]), torch.cat([yv, yr])
     model = Policy().to(device)
@@ -180,6 +182,7 @@ def main():
     ap.add_argument("--n-demos", type=int, nargs="+", default=[25])
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--label-noise-cm", type=float, default=0.0)
+    ap.add_argument("--shuffle-labels", action="store_true", help="control: randomly permute the video targets across samples")
     ap.add_argument("--steps", type=int, default=1000); ap.add_argument("--batch", type=int, default=256)
     ap.add_argument("--lr", type=float, default=1e-3); ap.add_argument("--traj-weight", type=float, default=1.0)
     ap.add_argument("--n-eval", type=int, default=100); ap.add_argument("--eval-steps", type=int, default=100)
@@ -197,7 +200,7 @@ def main():
                    num_envs=1, max_episode_steps=args.eval_steps)  # building the scene needs a GPU render device
     with h5py.File(args.demo, "r") as h5:
         for n in args.n_demos:
-            tag = args.cond if args.cond == "robot" else f"{args.cond}{args.design}" + (f"-noise{args.label_noise_cm:g}cm" if args.label_noise_cm else "")
+            tag = args.cond if args.cond == "robot" else f"{args.cond}{args.design}" + (f"-noise{args.label_noise_cm:g}cm" if args.label_noise_cm else "") + ("-shuffled" if args.shuffle_labels else "")
             run_id = f"{args.exp}-{tag}-N{n}-s{args.seed}_{args.stamp}"
             print(f"== {run_id} (device {device})", flush=True); t0 = time.time()
             model, info = train(args, n, h5, device); t1 = time.time()

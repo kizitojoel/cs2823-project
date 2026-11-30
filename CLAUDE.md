@@ -51,11 +51,12 @@ Video-derived 3D labels close >= half the gap between robot-only training and gr
 |---|---|---|---|---|
 | pilot-robot-N{5,10,25}-s{1,2,3}_20261130-1523 | robot demos only | success_once, 100 test eps, mean±sd over 3 seeds | 0.14±0.07 / 0.32±0.25 / 0.51±0.24 | N=5/10/25 |
 | pilot-gtB-N{5,10,25}-s{1,2,3}_20261130-1523 | + true 3D labels, 300 action-free demos, design B | same | 0.35±0.04 / 0.60±0.09 / 0.84±0.03 | pilot gate passed |
+| noise-*_20261130-17xx (+pilot seeds 1-3) | N=25, 8 seeds: robot / true labels / +0.5,1,2,4,8 cm iid noise / +32,100 cm / shuffled labels | success_once | 0.53 / 0.78 / 0.82,0.88,0.81,0.82,0.81 / 0.57,0.59 / 0.52 | flat to 8 cm; shuffled = baseline, so the gain is label information |
 | spatracker_onevideo{,_cam1}_20261128 | SpatialTrackerV2, ep_000 | cube position error | 0.3 cm true depth (unoccluded); ~3 cm RGB-only after GT scale | lost under occlusion (cam_0) |
 
 ## Next TODOs
 Scope (decided 2026-11-30): minimal proof of concept for the class project = PushCube only, one head design (B), noise curve as the main result.
-1. Noise curve: `--cond gt --label-noise-cm` 0.5/1/2/4 at N=25 (maybe N=10), 3 seeds, test seeds 100000+.
+1. Noise curve DONE for iid per-frame noise (flat to 8 cm, gone by 32 cm). Still to do: structured error that does not average out (per-video scale/offset bias, occlusion dropouts), and 16 cm to locate the drop.
 2. Reconstruction error markers: SpatialTrackerV2 on all 30 videos of cluster `data/recon_check/` (`exp/run_spatracker.py`, `exp/eval_tracks.py`; tracker returns tracks out of query order). So far: accurate with true depth when visible, loses the cube under gripper occlusion, RGB-only scale/focal errors vary per view.
 3. Stretch: train on labels actually reconstructed from ~100 unoccluded videos. Then figure/table via `make_paper_assets.py`.
 Dev runs (superseded pilot with absolute inputs, training-length sweeps) are in `results_dev/` (gitignored), not `results/`.

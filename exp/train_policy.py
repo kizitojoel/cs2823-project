@@ -1,7 +1,7 @@
 """Small trunk + heads policy for PushCube-v1 (state inputs): train, then evaluate in simulation.
 
-Inputs (14 numbers, all recoverable from a video in principle): gripper-tip position, cube position + quaternion,
-goal position, gripper width.  Robot joint angles/velocities are deliberately NOT used.
+Inputs (14 numbers, all recoverable from a video in principle): gripper-tip position, cube position relative to the
+gripper tip, cube quaternion, goal position relative to the cube, gripper width.  Robot joint angles/velocities are deliberately NOT used.
 
   trunk (MLP) --> action head     : next 8 robot actions            (trained on robot demos only)
               +-> trajectory head : next 8 steps of gripper-tip position change, gripper width and the 3D motion
@@ -56,11 +56,16 @@ def quat_rotate(q, p):
 
 
 def features(tcp_pos, cube_pose, goal, width):
-    """Policy input from raw quantities (numpy or torch, last dim = feature)."""
+    """Policy input from raw quantities (numpy or torch, last dim = feature).
+
+    Positions are given relative to each other (cube w.r.t. gripper tip, goal w.r.t. cube) so the policy does not have
+    to memorise absolute table locations; the gripper tip's absolute position is kept for height and workspace limits.
+    """
     cat = torch.cat if isinstance(tcp_pos, torch.Tensor) else np.concatenate
-    quat = cube_pose[..., 3:] * (1.0 if isinstance(cube_pose, torch.Tensor) else 1.0)
+    cube_pos, quat = cube_pose[..., :3], cube_pose[..., 3:]
     sign = (quat[..., :1] >= 0) * 2.0 - 1.0                     # q and -q are the same rotation: keep w >= 0
-    return cat([tcp_pos * POS_SCALE, cube_pose[..., :3] * POS_SCALE, quat * sign, goal * POS_SCALE, width * WIDTH_SCALE], -1)
+    return cat([tcp_pos * POS_SCALE, (cube_pos - tcp_pos) * POS_SCALE, quat * sign, (goal - cube_pos) * POS_SCALE,
+                width * WIDTH_SCALE], -1)
 
 
 def load_demo(h5, eid, check=False):
@@ -139,25 +144,30 @@ def train(args, n_demos, h5, device):
 
 @torch.no_grad()
 def evaluate(model, env, args, device):
-    model.eval(); eps = []
+    model.eval(); eps, traces = [], []
     for i in range(args.n_eval):
-        obs, _ = env.reset(seed=EVAL_SEED0 + i)
-        plan, once, min_d = [], False, np.inf
+        obs, _ = env.reset(seed=args.eval_seed0 + i)
+        plan, once, min_d, tr = [], False, np.inf, []
         for _ in range(args.eval_steps):
             if not plan:
                 o = torch.as_tensor(obs, dtype=torch.float32, device=device).reshape(-1)
                 x = features(o[TCP][:3], o[CUBE], o[GOAL], o[QPOS][7:9].sum(0, keepdim=True))
                 plan = list(model.action_head(model.trunk(x[None]))[0].reshape(H, 4)[:args.exec_horizon].clamp(-1, 1).cpu().numpy())
-            obs, _, _, _, info = env.step(plan.pop(0))
+            act = plan.pop(0)
+            if i < args.trace:  # state before the action, and the action taken
+                o = torch.as_tensor(obs).reshape(-1).cpu().numpy(); tr.append(np.concatenate([o[TCP][:3], o[CUBE][:3], o[GOAL], o[QPOS][7:9], act]))
+            obs, _, _, _, info = env.step(act)
             o = torch.as_tensor(obs).reshape(-1).cpu().numpy()
             d = float(np.linalg.norm(o[CUBE][:2] - o[GOAL][:2])); min_d = min(min_d, d)
             once = once or bool(torch.as_tensor(info["success"]).reshape(-1)[0])
+        if tr:
+            traces.append(np.stack(tr))
         eps.append(dict(success_once=once, success_at_end=bool(torch.as_tensor(info["success"]).reshape(-1)[0]),
                         final_dist_cm=d * 100, min_dist_cm=min_d * 100))
     agg = lambda k: float(np.mean([e[k] for e in eps]))
     return dict(success_once=agg("success_once"), success_at_end=agg("success_at_end"), final_dist_cm_mean=agg("final_dist_cm"),
                 final_dist_cm_median=float(np.median([e["final_dist_cm"] for e in eps])), min_dist_cm_mean=agg("min_dist_cm"),
-                n_eval=len(eps), episodes=eps)
+                n_eval=len(eps), episodes=eps), traces
 
 
 def main():
@@ -174,6 +184,8 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-3); ap.add_argument("--traj-weight", type=float, default=1.0)
     ap.add_argument("--n-eval", type=int, default=100); ap.add_argument("--eval-steps", type=int, default=100)
     ap.add_argument("--exec-horizon", type=int, default=4, help="actions executed from each predicted chunk of 8")
+    ap.add_argument("--eval-seed0", type=int, default=EVAL_SEED0, help="first env seed of the evaluation episodes (use 200000 for validation)")
+    ap.add_argument("--trace", type=int, default=0, help="save gripper/cube/action traces for the first N evaluation episodes")
     ap.add_argument("--results", default="results")
     args = ap.parse_args()
 
@@ -189,10 +201,12 @@ def main():
             run_id = f"{args.exp}-{tag}-N{n}-s{args.seed}_{args.stamp}"
             print(f"== {run_id} (device {device})", flush=True); t0 = time.time()
             model, info = train(args, n, h5, device); t1 = time.time()
-            m = evaluate(model, env, args, device)
+            m, traces = evaluate(model, env, args, device)
             out = os.path.join(args.results, run_id); os.makedirs(out, exist_ok=True)
+            if traces:  # columns: tcp xyz, cube xyz, goal xyz, finger qpos (2), action (4)
+                np.savez_compressed(f"{out}/trace.npz", **{f"ep{k}": t for k, t in enumerate(traces)})
             cfg = dict(vars(args), n_demos=n, run_id=run_id, env_id="PushCube-v1", horizon=H, n_keypoints=N_KP,
-                       video_pool=[int(VIDEO_POOL[0]), int(VIDEO_POOL[-1])], eval_seed0=EVAL_SEED0, slurm_job=os.environ.get("SLURM_JOB_ID"))
+                       video_pool=[int(VIDEO_POOL[0]), int(VIDEO_POOL[-1])], slurm_job=os.environ.get("SLURM_JOB_ID"))
             yaml.safe_dump(cfg, open(f"{out}/config.yaml", "w"))
             json.dump(dict(method=tag, n_demos=n, seed=args.seed, **m, **info, train_seconds=t1 - t0, eval_seconds=time.time() - t1),
                       open(f"{out}/metrics.json", "w"), indent=1)

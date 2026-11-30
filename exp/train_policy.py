@@ -1,0 +1,206 @@
+"""Small trunk + heads policy for PushCube-v1 (state inputs): train, then evaluate in simulation.
+
+Inputs (14 numbers, all recoverable from a video in principle): gripper-tip position, cube position + quaternion,
+goal position, gripper width.  Robot joint angles/velocities are deliberately NOT used.
+
+  trunk (MLP) --> action head     : next 8 robot actions            (trained on robot demos only)
+              +-> trajectory head : next 8 steps of gripper-tip position change, gripper width and the 3D motion
+                                    of 32 cube keypoints            (trained on action-free "video" demos)
+Test time uses the action head only.
+
+Conditions (--cond):
+  robot : robot demos only (trajectory head off)                       -> baseline
+  gt    : robot demos + true 3D labels from 300 action-free demos       -> upper bound
+          (--label-noise-cm adds Gaussian noise to those labels, for the noise curve)
+Head designs (--design): B = trajectory head sees video demos only; C = it also sees the robot demos' states.
+
+Each run writes results/<run_id>/{config.yaml,metrics.json}.  Run under SLURM: sbatch exp/train_policy.sbatch ...
+"""
+import argparse
+import json
+import os
+import time
+
+import h5py
+import numpy as np
+import torch
+import torch.nn as nn
+import yaml
+
+H = 8                        # prediction horizon (steps)
+N_KP = 32                    # cube keypoints
+CUBE_HALF = 0.02
+POS_SCALE, DELTA_SCALE, WIDTH_SCALE = 10.0, 20.0, 25.0   # fixed input/target scaling (no data-dependent statistics)
+ROBOT_POOL = np.arange(0, 500)       # demo ids robot demos are drawn from
+VIDEO_POOL = np.arange(600, 900)     # 300 disjoint demo ids used as action-free "videos"
+EVAL_SEED0 = 100000                  # evaluation episodes use env seeds EVAL_SEED0 + i (demos use seeds < 1000)
+# layout of ManiSkill's 35-d state observation for PushCube-v1: qpos 0:9, qvel 9:18, tcp_pose 18:25, goal 25:28, cube 28:35
+QPOS, TCP, GOAL, CUBE = slice(0, 9), slice(18, 25), slice(25, 28), slice(28, 35)
+
+
+def keypoints_local():
+    """32 fixed points on the cube surface (cube frame): the 8 corners + 24 random face points."""
+    rng = np.random.default_rng(0)
+    corners = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], dtype=np.float64)
+    pts = rng.uniform(-1, 1, (N_KP - 8, 3)); ax = rng.integers(0, 3, N_KP - 8)
+    pts[np.arange(N_KP - 8), ax] = rng.choice([-1, 1], N_KP - 8)
+    return np.concatenate([corners, pts]) * CUBE_HALF
+
+
+def quat_rotate(q, p):
+    """Rotate points p (K,3) by quaternions q (T,4, scalar first) -> (T,K,3)."""
+    w, v = q[:, None, :1], q[:, None, 1:]
+    p = np.broadcast_to(p[None], (len(q),) + p.shape)
+    t = 2 * np.cross(v, p)
+    return p + w * t + np.cross(v, t)
+
+
+def features(tcp_pos, cube_pose, goal, width):
+    """Policy input from raw quantities (numpy or torch, last dim = feature)."""
+    cat = torch.cat if isinstance(tcp_pos, torch.Tensor) else np.concatenate
+    quat = cube_pose[..., 3:] * (1.0 if isinstance(cube_pose, torch.Tensor) else 1.0)
+    sign = (quat[..., :1] >= 0) * 2.0 - 1.0                     # q and -q are the same rotation: keep w >= 0
+    return cat([tcp_pos * POS_SCALE, cube_pose[..., :3] * POS_SCALE, quat * sign, goal * POS_SCALE, width * WIDTH_SCALE], -1)
+
+
+def load_demo(h5, eid, check=False):
+    g = h5[f"traj_{eid}"]; obs = g["obs"][:].astype(np.float64)
+    if check:  # make sure the observation layout assumed above is right
+        es = g["env_states"]
+        assert np.allclose(obs[:, CUBE], es["actors/cube"][:, :7], atol=1e-4), "cube pose slice is wrong"
+        assert np.allclose(obs[:, GOAL], es["actors/goal_region"][:, :3], atol=1e-4), "goal slice is wrong"
+        dq = np.abs(obs[:, QPOS] - es["articulations/panda"][:, 13:22]).max()   # joint angles: recorded obs vs saved sim state
+        print(f"    layout check ok (cube, goal exact; joint angles differ by at most {dq:.4f} rad)", flush=True)
+        assert dq < 0.05, "qpos slice is wrong"
+    return dict(tcp=obs[:, TCP][:, :3], cube=obs[:, CUBE], goal=obs[:, GOAL], width=obs[:, QPOS][:, 7:9].sum(1, keepdims=True),
+                actions=g["actions"][:].astype(np.float64))
+
+
+def make_samples(demo, kp_local, noise_m=0.0, rng=None):
+    """One demo -> (inputs (T,14), action chunks (T,H*4), trajectory targets (T,H*(3+1+N_KP*3)))."""
+    tcp, cube, width, act = demo["tcp"].copy(), demo["cube"].copy(), demo["width"], demo["actions"]
+    if noise_m > 0:  # label noise: independent Gaussian position error on every frame of the "video"
+        tcp += rng.normal(0, noise_m, tcp.shape); cube[:, :3] += rng.normal(0, noise_m, (len(cube), 3))
+    T = len(act)
+    x = features(tcp[:T], cube[:T], demo["goal"][:T], width[:T])
+    kp = quat_rotate(cube[:, 3:], kp_local) + cube[:, None, :3]                       # (T+1,K,3) world
+    idx = np.minimum(np.arange(T)[:, None] + np.arange(1, H + 1)[None], T)            # future frames, clamped at the end
+    ee = (tcp[idx] - tcp[:T, None]) * DELTA_SCALE                                     # (T,H,3)
+    wd = width[idx] * WIDTH_SCALE                                                     # (T,H,1)
+    km = (kp[idx] - kp[:T, None]).reshape(T, H, -1) * DELTA_SCALE                     # (T,H,K*3)
+    pad = np.concatenate([act, np.tile(np.array([[0, 0, 0, act[-1, 3]]]), (H, 1))])   # after the demo ends: stay still
+    a = pad[np.arange(T)[:, None] + np.arange(H)[None]]                               # (T,H,4)
+    return x, a.reshape(T, -1), np.concatenate([ee, wd, km], -1).reshape(T, -1)
+
+
+def mlp(d_in, d_out, hidden, n_hidden):
+    layers, d = [], d_in
+    for _ in range(n_hidden):
+        layers += [nn.Linear(d, hidden), nn.ReLU()]; d = hidden
+    return nn.Sequential(*layers, nn.Linear(d, d_out))
+
+
+class Policy(nn.Module):
+    def __init__(self, d_in=14, hidden=256):
+        super().__init__()
+        self.trunk = nn.Sequential(mlp(d_in, hidden, hidden, 2), nn.ReLU())           # 3 layers, 256 features out
+        self.action_head = mlp(hidden, H * 4, hidden, 1)
+        self.traj_head = mlp(hidden, H * (3 + 1 + N_KP * 3), hidden, 1)
+
+
+def train(args, n_demos, h5, device):
+    torch.manual_seed(args.seed); rng = np.random.default_rng(args.seed)
+    kp_local = keypoints_local()
+    robot_ids = np.random.default_rng(args.seed).permutation(ROBOT_POOL)[:n_demos]   # nested: N=5 contains N=2
+    cat = lambda parts: [torch.tensor(np.concatenate(p), dtype=torch.float32, device=device) for p in zip(*parts)]
+    xr, ar, yr = cat([make_samples(load_demo(h5, i, check=(k == 0)), kp_local) for k, i in enumerate(robot_ids)])
+    use_video = args.cond != "robot"
+    if use_video:
+        xv, _, yv = cat([make_samples(load_demo(h5, i), kp_local, args.label_noise_cm / 100, rng) for i in VIDEO_POOL])
+        if args.design == "C":
+            xv, yv = torch.cat([xv, xr]), torch.cat([yv, yr])
+    model = Policy().to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.steps)
+    log = {}
+    for step in range(args.steps):
+        i = torch.randint(len(xr), (args.batch,), device=device)
+        la = nn.functional.mse_loss(model.action_head(model.trunk(xr[i])), ar[i]); loss = la; lt = torch.zeros(())
+        if use_video:
+            j = torch.randint(len(xv), (args.batch,), device=device)
+            lt = nn.functional.mse_loss(model.traj_head(model.trunk(xv[j])), yv[j]); loss = la + args.traj_weight * lt
+        opt.zero_grad(); loss.backward(); opt.step(); sched.step()
+        if step % max(1, args.steps // 5) == 0 or step == args.steps - 1:
+            log[step] = dict(action_loss=la.item(), traj_loss=lt.item())
+            print(f"    step {step:6d}  action loss {la.item():.5f}  traj loss {lt.item():.5f}", flush=True)
+    return model, dict(robot_demo_ids=robot_ids.tolist(), n_robot_samples=len(xr), n_video_samples=len(xv) if use_video else 0,
+                       train_log=log)
+
+
+@torch.no_grad()
+def evaluate(model, env, args, device):
+    model.eval(); eps = []
+    for i in range(args.n_eval):
+        obs, _ = env.reset(seed=EVAL_SEED0 + i)
+        plan, once, min_d = [], False, np.inf
+        for _ in range(args.eval_steps):
+            if not plan:
+                o = torch.as_tensor(obs, dtype=torch.float32, device=device).reshape(-1)
+                x = features(o[TCP][:3], o[CUBE], o[GOAL], o[QPOS][7:9].sum(0, keepdim=True))
+                plan = list(model.action_head(model.trunk(x[None]))[0].reshape(H, 4)[:args.exec_horizon].clamp(-1, 1).cpu().numpy())
+            obs, _, _, _, info = env.step(plan.pop(0))
+            o = torch.as_tensor(obs).reshape(-1).cpu().numpy()
+            d = float(np.linalg.norm(o[CUBE][:2] - o[GOAL][:2])); min_d = min(min_d, d)
+            once = once or bool(torch.as_tensor(info["success"]).reshape(-1)[0])
+        eps.append(dict(success_once=once, success_at_end=bool(torch.as_tensor(info["success"]).reshape(-1)[0]),
+                        final_dist_cm=d * 100, min_dist_cm=min_d * 100))
+    agg = lambda k: float(np.mean([e[k] for e in eps]))
+    return dict(success_once=agg("success_once"), success_at_end=agg("success_at_end"), final_dist_cm_mean=agg("final_dist_cm"),
+                final_dist_cm_median=float(np.median([e["final_dist_cm"] for e in eps])), min_dist_cm_mean=agg("min_dist_cm"),
+                n_eval=len(eps), episodes=eps)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    demo_dir = os.path.expanduser("~/.maniskill/demos/PushCube-v1/motionplanning")
+    ap.add_argument("--demo", default=f"{demo_dir}/trajectory.state.pd_ee_delta_pos.physx_cpu.h5")
+    ap.add_argument("--exp", default="pilot"); ap.add_argument("--stamp", default=time.strftime("%Y%m%d-%H%M"))
+    ap.add_argument("--cond", choices=["robot", "gt"], default="robot")
+    ap.add_argument("--design", choices=["B", "C"], default="B")
+    ap.add_argument("--n-demos", type=int, nargs="+", default=[25])
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--label-noise-cm", type=float, default=0.0)
+    ap.add_argument("--steps", type=int, default=10000); ap.add_argument("--batch", type=int, default=256)
+    ap.add_argument("--lr", type=float, default=1e-3); ap.add_argument("--traj-weight", type=float, default=1.0)
+    ap.add_argument("--n-eval", type=int, default=100); ap.add_argument("--eval-steps", type=int, default=100)
+    ap.add_argument("--exec-horizon", type=int, default=4, help="actions executed from each predicted chunk of 8")
+    ap.add_argument("--results", default="results")
+    args = ap.parse_args()
+
+    import gymnasium as gym
+    import mani_skill.envs  # noqa: F401  (registers PushCube-v1)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    torch.set_num_threads(int(os.environ.get("SLURM_CPUS_PER_TASK", "4")))
+    env = gym.make("PushCube-v1", obs_mode="state", control_mode="pd_ee_delta_pos", sim_backend="physx_cpu",
+                   num_envs=1, max_episode_steps=args.eval_steps)  # building the scene needs a GPU render device
+    with h5py.File(args.demo, "r") as h5:
+        for n in args.n_demos:
+            tag = args.cond if args.cond == "robot" else f"{args.cond}{args.design}" + (f"-noise{args.label_noise_cm:g}cm" if args.label_noise_cm else "")
+            run_id = f"{args.exp}-{tag}-N{n}-s{args.seed}_{args.stamp}"
+            print(f"== {run_id} (device {device})", flush=True); t0 = time.time()
+            model, info = train(args, n, h5, device); t1 = time.time()
+            m = evaluate(model, env, args, device)
+            out = os.path.join(args.results, run_id); os.makedirs(out, exist_ok=True)
+            cfg = dict(vars(args), n_demos=n, run_id=run_id, env_id="PushCube-v1", horizon=H, n_keypoints=N_KP,
+                       video_pool=[int(VIDEO_POOL[0]), int(VIDEO_POOL[-1])], eval_seed0=EVAL_SEED0, slurm_job=os.environ.get("SLURM_JOB_ID"))
+            yaml.safe_dump(cfg, open(f"{out}/config.yaml", "w"))
+            json.dump(dict(method=tag, n_demos=n, seed=args.seed, **m, **info, train_seconds=t1 - t0, eval_seconds=time.time() - t1),
+                      open(f"{out}/metrics.json", "w"), indent=1)
+            print(f"   RESULT {tag} N={n}: success once {m['success_once']:.2f}, at end {m['success_at_end']:.2f}, "
+                  f"final dist {m['final_dist_cm_mean']:.1f} cm (median {m['final_dist_cm_median']:.1f}), min dist {m['min_dist_cm_mean']:.1f} cm; "
+                  f"train {t1 - t0:.0f}s eval {time.time() - t1:.0f}s", flush=True)
+    env.close()
+
+
+if __name__ == "__main__":
+    main()

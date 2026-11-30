@@ -180,7 +180,7 @@ def main():
     ap.add_argument("--n-demos", type=int, nargs="+", default=[25])
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--label-noise-cm", type=float, default=0.0)
-    ap.add_argument("--steps", type=int, default=10000); ap.add_argument("--batch", type=int, default=256)
+    ap.add_argument("--steps", type=int, default=1000); ap.add_argument("--batch", type=int, default=256)
     ap.add_argument("--lr", type=float, default=1e-3); ap.add_argument("--traj-weight", type=float, default=1.0)
     ap.add_argument("--n-eval", type=int, default=100); ap.add_argument("--eval-steps", type=int, default=100)
     ap.add_argument("--exec-horizon", type=int, default=4, help="actions executed from each predicted chunk of 8")

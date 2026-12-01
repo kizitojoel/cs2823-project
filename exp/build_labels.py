@@ -66,13 +66,14 @@ def load_view(tracks_dir, mode):
     tr = np.load(f"{tracks_dir}/{mode}.npz")
     dist = np.linalg.norm(tr["track2d"][0, :, None, :2] - tr["queries_xy_input"][None], axis=-1)
     nearest = dist.argmin(1)   # the tracker returns tracks out of query order: match by the starting pixel
-    assert dist.min(1).max() < 1.5
-    return dict(P=tr["track3d_cam"][..., :3].astype(np.float64), vis=tr["vis"][..., 0] > 0.5,
-                obj=tr["labels"][nearest], q=tr["queries_xy_orig"][nearest].astype(int))
+    ok = dist.min(1) < 1.5     # occasionally a returned track does not start on any query pixel: drop it
+    return dict(P=tr["track3d_cam"][:, ok, :3].astype(np.float64), vis=tr["vis"][:, ok, 0] > 0.5,
+                obj=tr["labels"][nearest[ok]], q=tr["queries_xy_orig"][nearest[ok]].astype(int), n_dropped=int((~ok).sum()))
 
 
 def build_demo(ep_dir, tracks_ep, mode, min_points):
     views = {c: load_view(f"{tracks_ep}/{c}", mode) for c in sorted(os.listdir(tracks_ep)) if os.path.exists(f"{tracks_ep}/{c}/{mode}.npz")}
+    views = {c: v for c, v in views.items() if min((v["obj"] == 0).sum(), (v["obj"] == 1).sum()) >= 2 * min_points}
     if not views:
         return None
     score = {c: float(v["vis"][:, v["obj"] == 0].mean()) for c, v in views.items()}   # predicted cube visibility
@@ -103,7 +104,7 @@ def build_demo(ep_dir, tracks_ep, mode, min_points):
     val = out["valid"]
     e_cube = np.linalg.norm(out["cube"][:, :3] - cube_gt[:, :3], axis=1) * 100; e_tcp = np.linalg.norm(out["tcp"] - tcp_gt[:, :3], axis=1) * 100
     rot = np.array([np.degrees(np.arccos(np.clip((np.trace(quat_to_R(out["cube"][t, 3:]).T @ quat_to_R(cube_gt[t, 3:])) - 1) / 2, -1, 1))) for t in range(T)])
-    info = dict(camera=cam, predicted_cube_visibility=score, valid_frac=float(val.mean()), similarity_scale=sim_scale,
+    info = dict(camera=cam, predicted_cube_visibility=score, tracks_dropped=v["n_dropped"], valid_frac=float(val.mean()), similarity_scale=sim_scale,
                 cube_pos_err_cm_valid=float(e_cube[val].mean()) if val.any() else None, cube_pos_err_cm_all=float(e_cube.mean()),
                 tcp_pos_err_cm_valid=float(e_tcp[val].mean()) if val.any() else None, tcp_pos_err_cm_all=float(e_tcp.mean()),
                 cube_rot_err_deg_valid=float(rot[val].mean()) if val.any() else None,

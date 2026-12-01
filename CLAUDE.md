@@ -52,13 +52,16 @@ Video-derived 3D labels close >= half the gap between robot-only training and gr
 | pilot-robot-N{5,10,25}-s{1,2,3}_20261130-1523 | robot demos only | success_once, 100 test eps, mean±sd over 3 seeds | 0.14±0.07 / 0.32±0.25 / 0.51±0.24 | N=5/10/25 |
 | pilot-gtB-N{5,10,25}-s{1,2,3}_20261130-1523 | + true 3D labels, 300 action-free demos, design B | same | 0.35±0.04 / 0.60±0.09 / 0.84±0.03 | pilot gate passed |
 | noise-*_20261130-17xx (+pilot seeds 1-3) | N=25, 8 seeds: robot / true labels / +0.5,1,2,4,8 cm iid noise / +32,100 cm / shuffled labels | success_once | 0.53 / 0.78 / 0.82,0.88,0.81,0.82,0.81 / 0.57,0.59 / 0.52 | flat to 8 cm; shuffled = baseline, so the gain is label information |
+| noise-gtB-{scale,bias}*_20261201 | N=25, 8 seeds: per-video scale sd 5/10/20% ; per-video offset 1/2/4/8 cm ; iid 16 cm | success_once | 0.76,0.83,0.85 ; 0.80,0.79,0.80,0.78 ; 0.64 | synthetic bias does not hurt |
+| recon30_20261201-0151 | SpatialTrackerV2, 30 test videos, median cube / gripper error | cm | true depth 0.25 (2.4 occluded) / 1.1 ; RGB-only raw 26 / 34, GT depth scale 1.8 / 7.8 | RGB depth scale 1.49±0.54; 9/30 videos occluded |
+| recon-*-v100_20261201-0203 | N=25, 8 seeds, same 100 demos: true labels / reconstructed with true depth / reconstructed RGB-only | success_once | 0.79 / 0.81 / 0.57 (robot-only 0.53) | labels: `results/labels-{rgbd,rgb}_*`; RGB labels: cube 2.2 cm, gripper 10 cm, cube rot 38 deg, motion x0.68 |
 | spatracker_onevideo{,_cam1}_20261128 | SpatialTrackerV2, ep_000 | cube position error | 0.3 cm true depth (unoccluded); ~3 cm RGB-only after GT scale | lost under occlusion (cam_0) |
 
 ## Next TODOs
 Scope (decided 2026-11-30): minimal proof of concept for the class project = PushCube only, one head design (B), noise curve as the main result.
-1. Noise curve DONE for iid per-frame noise (flat to 8 cm, gone by 32 cm). Still to do: structured error that does not average out (per-video scale/offset bias, occlusion dropouts), and 16 cm to locate the drop.
-2. Reconstruction error markers: SpatialTrackerV2 on all 30 videos of cluster `data/recon_check/` (`exp/run_spatracker.py`, `exp/eval_tracks.py`; tracker returns tracks out of query order). So far: accurate with true depth when visible, loses the cube under gripper occlusion, RGB-only scale/focal errors vary per view.
-3. Stretch: train on labels actually reconstructed from ~100 unoccluded videos. Then figure/table via `make_paper_assets.py`.
+1. DONE: noise curve (iid + structured), tracker on 30 videos, stretch run on reconstructed labels (`exp/render_videos.py` -> `exp/run_spatracker.py` -> `exp/build_labels.py` -> `exp/train_policy.py --cond recon`; training videos in cluster `data/recon_train*`).
+2. Headline: labels from true-depth reconstruction match true labels; RGB-only labels give no benefit although their error size sits in the flat part of the synthetic noise curve (so error structure, not size, matters: wrong cube rotation, shrunken motion).
+3. Open: which RGB error component kills the benefit (ablate rotation / motion scale); figure + table via `make_paper_assets.py` (untouched so far); write-up. Assumptions to state: sim masks, frame-0 poses known, goal + gripper width known, best view picked by tracker visibility.
 Dev runs (superseded pilot with absolute inputs, training-length sweeps) are in `results_dev/` (gitignored), not `results/`.
 
 ## Compute rules (no wasted GPU)

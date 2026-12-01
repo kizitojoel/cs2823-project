@@ -1,0 +1,671 @@
+{
+ "method": "reconB-rgbd-v100",
+ "n_demos": 25,
+ "seed": 1,
+ "success_once": 0.86,
+ "success_at_end": 0.71,
+ "final_dist_cm_mean": 9.227216206490993,
+ "final_dist_cm_median": 8.425118774175644,
+ "min_dist_cm_mean": 9.2149569503963,
+ "n_eval": 100,
+ "episodes": [
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.228668570518494,
+   "min_dist_cm": 8.228423446416855
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.095962554216385,
+   "min_dist_cm": 8.05373340845108
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.683197945356369,
+   "min_dist_cm": 8.683014661073685
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 10.107175260782242,
+   "min_dist_cm": 10.107175260782242
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.832257241010666,
+   "min_dist_cm": 8.832168579101562
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 7.803685963153839,
+   "min_dist_cm": 7.688773423433304
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.949533849954605,
+   "min_dist_cm": 8.949533849954605
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.449627250432968,
+   "min_dist_cm": 9.449627250432968
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.14075917005539,
+   "min_dist_cm": 8.140736818313599
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.255382090806961,
+   "min_dist_cm": 7.255378365516663
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.869474172592163,
+   "min_dist_cm": 9.869474172592163
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 8.327300101518631,
+   "min_dist_cm": 8.285476267337799
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.818060159683228,
+   "min_dist_cm": 8.81740227341652
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.11184549331665,
+   "min_dist_cm": 9.111841022968292
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.83308669924736,
+   "min_dist_cm": 7.83308669924736
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.897340297698975,
+   "min_dist_cm": 8.897178620100021
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 8.35714042186737,
+   "min_dist_cm": 8.132754266262054
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.611589133739471,
+   "min_dist_cm": 7.611566036939621
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.21458974480629,
+   "min_dist_cm": 9.21458974480629
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 6.444967538118362,
+   "min_dist_cm": 6.444967538118362
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.129782021045685,
+   "min_dist_cm": 9.129782021045685
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 20.00003755092621,
+   "min_dist_cm": 20.00003606081009
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 6.744665652513504,
+   "min_dist_cm": 6.705017387866974
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 6.734512746334076,
+   "min_dist_cm": 6.734512746334076
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.69792252779007,
+   "min_dist_cm": 8.69792252779007
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.567815274000168,
+   "min_dist_cm": 8.567814528942108
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.323381096124649,
+   "min_dist_cm": 8.257078379392624
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 10.257896780967712,
+   "min_dist_cm": 10.257896780967712
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.101749211549759,
+   "min_dist_cm": 9.10174548625946
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.57064202427864,
+   "min_dist_cm": 8.570611476898193
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.428532093763351,
+   "min_dist_cm": 7.428529858589172
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.850829303264618,
+   "min_dist_cm": 8.85067880153656
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 20.00003457069397,
+   "min_dist_cm": 20.00003457069397
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 7.7223993837833405,
+   "min_dist_cm": 7.64777809381485
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.099247306585312,
+   "min_dist_cm": 9.099231660366058
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 20.000039041042328,
+   "min_dist_cm": 20.00003755092621
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.510389924049377,
+   "min_dist_cm": 8.510389924049377
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.714906126260757,
+   "min_dist_cm": 8.714810013771057
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.566329628229141,
+   "min_dist_cm": 8.566329628229141
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.444027066230774,
+   "min_dist_cm": 7.444027066230774
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 6.654831022024155,
+   "min_dist_cm": 6.634800136089325
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.003917127847672,
+   "min_dist_cm": 9.003917127847672
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 7.2577908635139465,
+   "min_dist_cm": 7.218044251203537
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 7.954100519418716,
+   "min_dist_cm": 7.927149534225464
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.9084984958171844,
+   "min_dist_cm": 7.9084694385528564
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.488192945718765,
+   "min_dist_cm": 9.488169103860855
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.066406309604645,
+   "min_dist_cm": 7.066404819488525
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.517618477344513,
+   "min_dist_cm": 8.517400920391083
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.79034698009491,
+   "min_dist_cm": 8.79034698009491
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.141950517892838,
+   "min_dist_cm": 8.141950517892838
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 10.30244305729866,
+   "min_dist_cm": 10.275121033191681
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.23209935426712,
+   "min_dist_cm": 9.23209935426712
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.2427816689014435,
+   "min_dist_cm": 7.2427816689014435
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 7.979100197553635,
+   "min_dist_cm": 7.850115746259689
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 6.09925240278244,
+   "min_dist_cm": 6.099032610654831
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.292225003242493,
+   "min_dist_cm": 8.292225003242493
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 20.00003457069397,
+   "min_dist_cm": 20.00003457069397
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.401459246873856,
+   "min_dist_cm": 9.401459246873856
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.839465469121933,
+   "min_dist_cm": 9.839465469121933
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 20.00003457069397,
+   "min_dist_cm": 20.00003457069397
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 7.877082377672195,
+   "min_dist_cm": 7.822755724191666
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.41568112373352,
+   "min_dist_cm": 8.41568112373352
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.956347405910492,
+   "min_dist_cm": 8.956347405910492
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 20.00003457069397,
+   "min_dist_cm": 20.00003457069397
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 7.305493950843811,
+   "min_dist_cm": 7.2891198098659515
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.133043348789215,
+   "min_dist_cm": 8.13281312584877
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 10.88474839925766,
+   "min_dist_cm": 10.88448390364647
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.26460474729538,
+   "min_dist_cm": 9.26460474729538
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.260132372379303,
+   "min_dist_cm": 8.259186893701553
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 6.7490749061107635,
+   "min_dist_cm": 6.719282269477844
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.461009502410889,
+   "min_dist_cm": 9.460396319627762
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.746724039316177,
+   "min_dist_cm": 7.657713443040848
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.821608871221542,
+   "min_dist_cm": 8.821608871221542
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.18370208144188,
+   "min_dist_cm": 8.18370059132576
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 7.256105542182922,
+   "min_dist_cm": 7.245580106973648
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 8.129049092531204,
+   "min_dist_cm": 8.070793002843857
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 6.471659243106842,
+   "min_dist_cm": 6.471659243106842
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.5339168310165405,
+   "min_dist_cm": 7.533623278141022
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.729809731245041,
+   "min_dist_cm": 7.7298082411289215
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.844723761081696,
+   "min_dist_cm": 7.81370997428894
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.534283399581909,
+   "min_dist_cm": 7.510966807603836
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 9.154069423675537,
+   "min_dist_cm": 9.153829514980316
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 20.00003308057785,
+   "min_dist_cm": 20.00003308057785
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 10.475774109363556,
+   "min_dist_cm": 10.475774109363556
+  },
+  {
+   "success_once": true,
+   "success_at_end": false,
+   "final_dist_cm": 6.8305447697639465,
+   "min_dist_cm": 6.787382066249847
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.456255495548248,
+   "min_dist_cm": 8.456255495548248
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.579879462718964,
+   "min_dist_cm": 7.579878717660904
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.566822111606598,
+   "min_dist_cm": 8.566822111606598
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.11702236533165,
+   "min_dist_cm": 8.11702236533165
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 6.202945858240128,
+   "min_dist_cm": 6.202945858240128
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 6.01079985499382,
+   "min_dist_cm": 6.01079985499382
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.38790312409401,
+   "min_dist_cm": 8.38790312409401
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 13.096022605895996,
+   "min_dist_cm": 13.096022605895996
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.902966976165771,
+   "min_dist_cm": 8.902966976165771
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.809283375740051,
+   "min_dist_cm": 8.809283375740051
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 5.951916798949242,
+   "min_dist_cm": 5.933894589543343
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 6.088562682271004,
+   "min_dist_cm": 6.088410317897797
+  },
+  {
+   "success_once": false,
+   "success_at_end": false,
+   "final_dist_cm": 20.00003755092621,
+   "min_dist_cm": 20.00003755092621
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 7.428057491779327,
+   "min_dist_cm": 7.428057491779327
+  },
+  {
+   "success_once": true,
+   "success_at_end": true,
+   "final_dist_cm": 8.434556424617767,
+   "min_dist_cm": 8.434318006038666
+  }
+ ],
+ "robot_demo_ids": [
+  275,
+  281,
+  170,
+  39,
+  249,
+  208,
+  29,
+  137,
+  438,
+  241,
+  150,
+  447,
+  477,
+  231,
+  147,
+  36,
+  343,
+  262,
+  35,
+  167,
+  344,
+  335,
+  115,
+  367,
+  99
+ ],
+ "n_robot_samples": 1696,
+ "n_video_samples": 6854,
+ "n_videos": 100,
+ "train_log": {
+  "0": {
+   "action_loss": 0.24981284141540527,
+   "traj_loss": 0.03161873668432236
+  },
+  "200": {
+   "action_loss": 0.0014960800763219595,
+   "traj_loss": 0.0034463354386389256
+  },
+  "400": {
+   "action_loss": 0.0008034047205001116,
+   "traj_loss": 0.002166591351851821
+  },
+  "600": {
+   "action_loss": 0.0006815781816840172,
+   "traj_loss": 0.0019479074981063604
+  },
+  "800": {
+   "action_loss": 0.0006863683229312301,
+   "traj_loss": 0.0013744013849645853
+  },
+  "999": {
+   "action_loss": 0.0006760354735888541,
+   "traj_loss": 0.0014189697103574872
+  }
+ },
+ "train_seconds": 5.017805576324463,
+ "eval_seconds": 23.878811597824097
+}

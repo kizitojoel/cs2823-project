@@ -70,9 +70,14 @@ def evaluate(tr, obj_pose_w, obj_id, cam, depth, seg, label):
     sxy = tr["orig_hw"][::-1] / tr["input_hw"][::-1]                        # back to original pixels
     uv_pred = tr["track2d"][:, sel, :2] * sxy
     scale = np.median(gt[0, :, 2] / pred[0, :, 2])                          # GT-chosen global scale (best case)
+    # "known length" scale: ratio of true to predicted distances between this object's points on frame 0
+    iu = np.triu_indices(len(q), 1)
+    dg = np.linalg.norm(gt[0][:, None] - gt[0][None], axis=-1)[iu]; dp = np.linalg.norm(pred[0][:, None] - pred[0][None], axis=-1)[iu]
+    size_scale = float(np.median(dg[dg > 0.01] / np.maximum(dp[dg > 0.01], 1e-9)))
     out = {"n_points": int(sel.sum()), "n_distinct_queries": int(len(np.unique(nearest[sel]))), "gt_visible_frac": float(vis_gt.mean()), "scale_gt_over_pred": float(scale),
            "err2d_px_median": float(np.median(np.linalg.norm(uv_pred - uv_gt, axis=-1)[vis_gt]))}
-    for tag, P in (("raw", pred), ("scaled", pred * scale)):
+    out["scale_from_object_size"] = size_scale
+    for tag, P in (("raw", pred), ("scaled", pred * scale), ("size", pred * size_scale)):
         e = np.linalg.norm(P - gt, axis=-1) * 100
         pos, rot = [], []
         for t in range(T):
@@ -96,34 +101,68 @@ def evaluate(tr, obj_pose_w, obj_id, cam, depth, seg, label):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/recon_check"); ap.add_argument("--tracks", default="data/recon_check_tracks")
-    ap.add_argument("--ep", default="ep_000"); ap.add_argument("--cam", default="cam_0")
-    ap.add_argument("--json", default=None, help="optional path to write the full result")
+    ap.add_argument("--ep", default="all", help="comma-separated episode folders, or 'all' found under --tracks")
+    ap.add_argument("--cam", default="cam_0,cam_1,cam_2")
+    ap.add_argument("--json", default=None, help="write the full result of a single video here")
+    ap.add_argument("--out-dir", default=None, help="write per-video JSON files and a summary metrics.json here")
     args = ap.parse_args()
-    ep, cd = f"{args.data}/{args.ep}", f"{args.data}/{args.ep}/{args.cam}"
-    cam = json.load(open(f"{cd}/camera.json")); meta = json.load(open(f"{ep}/meta.json"))
-    ids = {v: int(k) for k, v in meta["segmentation_ids"].items()}
-    d = np.load(f"{cd}/depth.npz"); st = np.load(f"{ep}/states.npz")
-    objs = [("cube", 0, st["cube_pose_world"], ids["cube"]), ("gripper hand", 1, st["tcp_pose_world"], ids["panda_hand"])]
-    results = {}
-    for mode in ("rgbd", "rgb"):
-        path = f"{args.tracks}/{args.ep}/{args.cam}/{mode}.npz"
-        if not os.path.exists(path):
-            continue
-        tr = np.load(path)
-        for name, label, pose, oid in objs:
-            r = evaluate(tr, pose.astype(np.float64), oid, cam, d["depth_m"].astype(np.float64), d["seg"], label)
-            results[f"{mode}/{name}"] = r
-            print(f"\n== {mode} | {name}: {r['n_points']} tracks on {r['n_distinct_queries']} distinct query points, truly visible {r['gt_visible_frac']:.0%} of the time, "
-                  f"true motion {r['true_displacement_cm']:.1f} cm, 2D error median {r['err2d_px_median']:.1f} px, "
-                  f"scale (true/pred) {r['scale_gt_over_pred']:.3f}")
-            for tag in ("raw", "scaled"):
-                x = r[tag]
-                print(f"   {tag:6s} point err {x['point_err_cm_mean']:.2f} cm (median {x['point_err_cm_median']:.2f}, frame0 "
-                      f"{x['point_err_cm_frame0']:.2f}) | pose pos {x['pose_pos_err_cm_mean']:.2f} cm (max {x['pose_pos_err_cm_max']:.2f}, "
-                      f"clear frames {x['pose_pos_err_cm_clear_frames']}) | rot {x['pose_rot_err_deg_mean']:.1f} deg (max "
-                      f"{x['pose_rot_err_deg_max']:.1f}) | displacement err {x['displacement_err_cm_mean']:.2f} cm")
-    if args.json:
-        json.dump(results, open(args.json, "w"), indent=1)
+    eps = sorted(os.listdir(args.tracks)) if args.ep == "all" else args.ep.split(",")
+    per_video = {}
+    for ep_name in eps:
+        for cam_name in args.cam.split(","):
+            tdir = f"{args.tracks}/{ep_name}/{cam_name}"
+            if not os.path.isdir(tdir):
+                continue
+            ep, cd = f"{args.data}/{ep_name}", f"{args.data}/{ep_name}/{cam_name}"
+            cam = json.load(open(f"{cd}/camera.json")); meta = json.load(open(f"{ep}/meta.json"))
+            ids = {v: int(k) for k, v in meta["segmentation_ids"].items()}
+            d = np.load(f"{cd}/depth.npz"); st = np.load(f"{ep}/states.npz")
+            depth, seg = d["depth_m"].astype(np.float64), d["seg"]
+            objs = [("cube", 0, st["cube_pose_world"], ids["cube"]), ("gripper hand", 1, st["tcp_pose_world"], ids["panda_hand"])]
+            results = {}
+            for mode in ("rgbd", "rgb", "rgb_k"):
+                if not os.path.exists(f"{tdir}/{mode}.npz"):
+                    continue
+                tr = np.load(f"{tdir}/{mode}.npz")
+                for name, label, pose, oid in objs:
+                    r = evaluate(tr, pose.astype(np.float64), oid, cam, depth, seg, label)
+                    results[f"{mode}/{name}"] = r
+                    print(f"{ep_name}/{cam_name} {mode:5s} {name:12s} vis {r['gt_visible_frac']:.0%} motion {r['true_displacement_cm']:.1f} cm | "
+                          f"pose pos err cm raw {r['raw']['pose_pos_err_cm_mean']:.2f} depth-scaled {r['scaled']['pose_pos_err_cm_mean']:.2f} "
+                          f"size-scaled {r['size']['pose_pos_err_cm_mean']:.2f} | rot {r['raw']['pose_rot_err_deg_mean']:.1f} deg | "
+                          f"scale depth {r['scale_gt_over_pred']:.3f} size {r['scale_from_object_size']:.3f}", flush=True)
+            per_video[f"{ep_name}/{cam_name}"] = results
+            if args.out_dir:
+                os.makedirs(args.out_dir, exist_ok=True)
+                json.dump(results, open(f"{args.out_dir}/{ep_name}_{cam_name}.json", "w"), indent=1)
+    if args.json and len(per_video) == 1:
+        json.dump(next(iter(per_video.values())), open(args.json, "w"), indent=1)
+
+    # ---- summary over videos: median and mean of the per-video mean errors, split by whether the cube stays visible
+    summary = {}
+    keys = sorted({k for r in per_video.values() for k in r})
+    print("\nSUMMARY (per-video mean pose position error, cm): median / mean over videos [n]")
+    for k in keys:
+        rows = [r[k] for r in per_video.values() if k in r]
+        for subset, sel in (("all", lambda r: True), ("cube visible >=95%", lambda r: r["gt_visible_frac"] >= 0.95),
+                            ("cube occluded", lambda r: r["gt_visible_frac"] < 0.95)):
+            if "cube" not in k and subset != "all":
+                continue
+            rr = [r for r in rows if sel(r)]
+            if not rr:
+                continue
+            ent = dict(n=len(rr))
+            for tag in ("raw", "scaled", "size"):
+                v = np.array([r[tag]["pose_pos_err_cm_mean"] for r in rr]); ent[f"pos_err_cm_{tag}_median"] = float(np.median(v)); ent[f"pos_err_cm_{tag}_mean"] = float(v.mean())
+            ent["rot_err_deg_median"] = float(np.median([r["raw"]["pose_rot_err_deg_mean"] for r in rr]))
+            ent["scale_depth_mean"] = float(np.mean([r["scale_gt_over_pred"] for r in rr])); ent["scale_depth_sd"] = float(np.std([r["scale_gt_over_pred"] for r in rr]))
+            ent["scale_size_mean"] = float(np.mean([r["scale_from_object_size"] for r in rr])); ent["scale_size_sd"] = float(np.std([r["scale_from_object_size"] for r in rr]))
+            summary[f"{k} | {subset}"] = ent
+            print(f"  {k:20s} {subset:20s} raw {ent['pos_err_cm_raw_median']:.2f}/{ent['pos_err_cm_raw_mean']:.2f}  depth-scaled "
+                  f"{ent['pos_err_cm_scaled_median']:.2f}/{ent['pos_err_cm_scaled_mean']:.2f}  size-scaled {ent['pos_err_cm_size_median']:.2f}/"
+                  f"{ent['pos_err_cm_size_mean']:.2f}  rot {ent['rot_err_deg_median']:.1f} deg  depth scale {ent['scale_depth_mean']:.2f}+-{ent['scale_depth_sd']:.2f} [{ent['n']}]")
+    if args.out_dir:
+        json.dump(dict(method="SpatialTrackerV2 recon check", n_videos=len(per_video), summary=summary), open(f"{args.out_dir}/metrics.json", "w"), indent=1)
 
 
 if __name__ == "__main__":

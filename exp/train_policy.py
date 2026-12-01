@@ -11,7 +11,8 @@ Test time uses the action head only.
 Conditions (--cond):
   robot : robot demos only (trajectory head off)                       -> baseline
   gt    : robot demos + true 3D labels from 300 action-free demos       -> upper bound
-          (--label-noise-cm adds Gaussian noise to those labels, for the noise curve)
+          (--label-noise-cm / --label-scale-sd / --label-bias-cm add synthetic error, for the noise curve)
+  recon : robot demos + labels reconstructed from rendered videos (--video-labels, see exp/build_labels.py)
 Head designs (--design): B = trajectory head sees video demos only; C = it also sees the robot demos' states.
 
 Each run writes results/<run_id>/{config.yaml,metrics.json}.  Run under SLURM: sbatch exp/train_policy.sbatch ...
@@ -81,11 +82,34 @@ def load_demo(h5, eid, check=False):
                 actions=g["actions"][:].astype(np.float64))
 
 
-def make_samples(demo, kp_local, noise_m=0.0, rng=None):
-    """One demo -> (inputs (T,14), action chunks (T,H*4), trajectory targets (T,H*(3+1+N_KP*3)))."""
-    tcp, cube, width, act = demo["tcp"].copy(), demo["cube"].copy(), demo["width"], demo["actions"]
-    if noise_m > 0:  # label noise: independent Gaussian position error on every frame of the "video"
-        tcp += rng.normal(0, noise_m, tcp.shape); cube[:, :3] += rng.normal(0, noise_m, (len(cube), 3))
+def sample_camera_eye(rng):
+    """A camera position like the ones exp/render_videos.py samples (used to model depth-scale error)."""
+    r, az, el = rng.uniform(0.7, 1.1), np.deg2rad(rng.uniform(-110, 110)), np.deg2rad(rng.uniform(20, 60))
+    return np.array([0.05, 0.0, 0.05]) + r * np.array([np.cos(el) * np.cos(az), np.cos(el) * np.sin(az), np.sin(el)])
+
+
+def corrupt(demo, args, rng):
+    """Synthetic reconstruction error on one action-free demo (a "video"). All three kinds can be combined."""
+    d = dict(demo, tcp=demo["tcp"].copy(), cube=demo["cube"].copy(), goal=demo["goal"].copy())
+    if args.label_scale_sd > 0:   # per-video depth-scale error: the whole scene is stretched along rays from the camera
+        eye, sc = sample_camera_eye(rng), 1 + rng.normal(0, args.label_scale_sd)
+        d["tcp"] = eye + sc * (d["tcp"] - eye); d["goal"] = eye + sc * (d["goal"] - eye)
+        d["cube"][:, :3] = eye + sc * (d["cube"][:, :3] - eye)
+    if args.label_bias_cm > 0:    # per-video constant offsets, independent for the gripper and the cube
+        d["tcp"] += rng.normal(0, args.label_bias_cm / 100, 3); d["cube"][:, :3] += rng.normal(0, args.label_bias_cm / 100, 3)
+    if args.label_noise_cm > 0:   # independent Gaussian position error on every frame
+        d["tcp"] += rng.normal(0, args.label_noise_cm / 100, d["tcp"].shape)
+        d["cube"][:, :3] += rng.normal(0, args.label_noise_cm / 100, (len(d["cube"]), 3))
+    return d
+
+
+def make_samples(demo, kp_local):
+    """One demo -> (inputs (T,14), action chunks (T,H*4), trajectory targets (T,H*(3+1+N_KP*3))).
+
+    If the demo has a per-frame "valid" mask (reconstructed labels), samples whose 8-step window touches an
+    invalid frame are dropped.
+    """
+    tcp, cube, width, act = demo["tcp"], demo["cube"], demo["width"], demo["actions"]
     T = len(act)
     x = features(tcp[:T], cube[:T], demo["goal"][:T], width[:T])
     kp = quat_rotate(cube[:, 3:], kp_local) + cube[:, None, :3]                       # (T+1,K,3) world
@@ -95,7 +119,8 @@ def make_samples(demo, kp_local, noise_m=0.0, rng=None):
     km = (kp[idx] - kp[:T, None]).reshape(T, H, -1) * DELTA_SCALE                     # (T,H,K*3)
     pad = np.concatenate([act, np.tile(np.array([[0, 0, 0, act[-1, 3]]]), (H, 1))])   # after the demo ends: stay still
     a = pad[np.arange(T)[:, None] + np.arange(H)[None]]                               # (T,H,4)
-    return x, a.reshape(T, -1), np.concatenate([ee, wd, km], -1).reshape(T, -1)
+    keep = np.ones(T, bool) if demo.get("valid") is None else demo["valid"][:T] & demo["valid"][idx].all(1)
+    return x[keep], a.reshape(T, -1)[keep], np.concatenate([ee, wd, km], -1).reshape(T, -1)[keep]
 
 
 def mlp(d_in, d_out, hidden, n_hidden):
@@ -121,7 +146,20 @@ def train(args, n_demos, h5, device):
     xr, ar, yr = cat([make_samples(load_demo(h5, i, check=(k == 0)), kp_local) for k, i in enumerate(robot_ids)])
     use_video = args.cond != "robot"
     if use_video:
-        xv, _, yv = cat([make_samples(load_demo(h5, i), kp_local, args.label_noise_cm / 100, rng) for i in VIDEO_POOL])
+        video_ids = np.arange(args.video_range[0], args.video_range[1]); parts = []
+        labels = np.load(args.video_labels) if args.cond == "recon" else None
+        for i in video_ids:
+            demo = load_demo(h5, i)
+            if labels is None:
+                demo = corrupt(demo, args, rng)
+            elif f"tcp_{i}" in labels:   # reconstructed gripper-tip and cube trajectories replace the true ones
+                assert len(labels[f"tcp_{i}"]) == len(demo["tcp"]), f"label length mismatch for demo {i}"
+                demo.update(tcp=labels[f"tcp_{i}"].astype(np.float64), cube=labels[f"cube_{i}"].astype(np.float64),
+                            valid=labels[f"valid_{i}"].astype(bool))
+            else:
+                continue
+            parts.append(make_samples(demo, kp_local))
+        n_videos = len(parts); xv, _, yv = cat(parts)
         if args.shuffle_labels:  # control: targets no longer correspond to their inputs (no usable information)
             yv = yv[torch.randperm(len(yv), device=device)]
         if args.design == "C":
@@ -141,6 +179,7 @@ def train(args, n_demos, h5, device):
             log[step] = dict(action_loss=la.item(), traj_loss=lt.item())
             print(f"    step {step:6d}  action loss {la.item():.5f}  traj loss {lt.item():.5f}", flush=True)
     return model, dict(robot_demo_ids=robot_ids.tolist(), n_robot_samples=len(xr), n_video_samples=len(xv) if use_video else 0,
+                       n_videos=n_videos if use_video else 0,
                        train_log=log)
 
 
@@ -177,7 +216,12 @@ def main():
     demo_dir = os.path.expanduser("~/.maniskill/demos/PushCube-v1/motionplanning")
     ap.add_argument("--demo", default=f"{demo_dir}/trajectory.state.pd_ee_delta_pos.physx_cpu.h5")
     ap.add_argument("--exp", default="pilot"); ap.add_argument("--stamp", default=time.strftime("%Y%m%d-%H%M"))
-    ap.add_argument("--cond", choices=["robot", "gt"], default="robot")
+    ap.add_argument("--cond", choices=["robot", "gt", "recon"], default="robot")
+    ap.add_argument("--video-range", type=int, nargs=2, default=[int(VIDEO_POOL[0]), int(VIDEO_POOL[-1]) + 1], help="demo ids [a, b) used as videos")
+    ap.add_argument("--video-labels", default=None, help="npz of reconstructed labels (cond recon), from exp/build_labels.py")
+    ap.add_argument("--label-name", default="", help="short name of the reconstructed label set, used in the run id")
+    ap.add_argument("--label-scale-sd", type=float, default=0.0, help="per-video depth-scale error (sd of the scale factor)")
+    ap.add_argument("--label-bias-cm", type=float, default=0.0, help="per-video constant offset (sd, cm), separate for gripper and cube")
     ap.add_argument("--design", choices=["B", "C"], default="B")
     ap.add_argument("--n-demos", type=int, nargs="+", default=[25])
     ap.add_argument("--seed", type=int, default=1)
@@ -200,7 +244,14 @@ def main():
                    num_envs=1, max_episode_steps=args.eval_steps)  # building the scene needs a GPU render device
     with h5py.File(args.demo, "r") as h5:
         for n in args.n_demos:
-            tag = args.cond if args.cond == "robot" else f"{args.cond}{args.design}" + (f"-noise{args.label_noise_cm:g}cm" if args.label_noise_cm else "") + ("-shuffled" if args.shuffle_labels else "")
+            tag = "robot"
+            if args.cond != "robot":
+                tag = (f"gt{args.design}" if args.cond == "gt" else f"recon{args.design}-{args.label_name}")
+                tag += f"-noise{args.label_noise_cm:g}cm" if args.label_noise_cm else ""
+                tag += f"-scale{args.label_scale_sd:g}" if args.label_scale_sd else ""
+                tag += f"-bias{args.label_bias_cm:g}cm" if args.label_bias_cm else ""
+                tag += "-shuffled" if args.shuffle_labels else ""
+                tag += f"-v{args.video_range[1] - args.video_range[0]}" if args.video_range != [600, 900] else ""
             run_id = f"{args.exp}-{tag}-N{n}-s{args.seed}_{args.stamp}"
             print(f"== {run_id} (device {device})", flush=True); t0 = time.time()
             model, info = train(args, n, h5, device); t1 = time.time()
@@ -209,7 +260,7 @@ def main():
             if traces:  # columns: tcp xyz, cube xyz, goal xyz, finger qpos (2), action (4)
                 np.savez_compressed(f"{out}/trace.npz", **{f"ep{k}": t for k, t in enumerate(traces)})
             cfg = dict(vars(args), n_demos=n, run_id=run_id, env_id="PushCube-v1", horizon=H, n_keypoints=N_KP,
-                       video_pool=[int(VIDEO_POOL[0]), int(VIDEO_POOL[-1])], slurm_job=os.environ.get("SLURM_JOB_ID"))
+                       slurm_job=os.environ.get("SLURM_JOB_ID"))
             yaml.safe_dump(cfg, open(f"{out}/config.yaml", "w"))
             json.dump(dict(method=tag, n_demos=n, seed=args.seed, **m, **info, train_seconds=t1 - t0, eval_seconds=time.time() - t1),
                       open(f"{out}/metrics.json", "w"), indent=1)

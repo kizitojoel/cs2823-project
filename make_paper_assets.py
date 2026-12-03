@@ -127,6 +127,14 @@ def numbers(policy, recon30, labels):
         mac(f"Label{tag}Motion", ratio, "{:.2f}"); mac(f"Label{tag}NumDemos", L["n_demos"], "{:d}")
         mac(f"Label{tag}Valid", 100 * L["valid_frac_mean"], "{:.1f}")
     mac("LabelRgbScaleMean", labels["rgb"]["similarity_scale_mean"], "{:.2f}"); mac("LabelRgbScaleSd", labels["rgb"]["similarity_scale_sd"], "{:.2f}")
+    diag = sorted(glob.glob(str(RESULTS / "diagnose-labels_*" / "metrics.json")))
+    if diag:   # frame-by-frame diagnosis of the reconstructed cube positions (exp/diagnose_labels.py)
+        for name, tag in (("rgb", "Rgb"), ("rgbd", "Depth")):
+            d = json.loads(Path(diag[-1]).read_text())["sets"][name]["summary"]
+            mac(f"Diag{tag}Travel", d["travel_ratio"]["p50"], "{:.2f}"); mac(f"Diag{tag}Lift", d["up_drift_cm"]["p50"], "{:.1f}")
+            mac(f"Diag{tag}ErrLast", d["err_last_cm"]["p50"], "{:.1f}"); mac(f"Diag{tag}ErrFirst", d["err_frame0_cm"]["p50"], "{:.1f}")
+            mac(f"Diag{tag}Dir", d["direction_err_deg"]["p50"], "{:.0f}")
+        mac("DiagTrueTravel", json.loads(Path(diag[-1]).read_text())["sets"]["rgb"]["summary"]["true_travel_cm"]["p50"], "{:.0f}")
     return HEADER + "\n".join(out) + "\n", S
 
 

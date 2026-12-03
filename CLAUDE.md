@@ -61,7 +61,7 @@ Video-derived 3D labels close >= half the gap between robot-only training and gr
 Scope (decided 2026-11-30): minimal proof of concept for the class project = PushCube only, one head design (B), noise curve as the main result.
 1. DONE: noise curve (iid + structured), tracker on 30 videos, stretch run on reconstructed labels (`exp/render_videos.py` -> `exp/run_spatracker.py` -> `exp/build_labels.py` -> `exp/train_policy.py --cond recon`; training videos in cluster `data/recon_train*`).
 2. Headline: labels from true-depth reconstruction match true labels; RGB-only labels give no benefit although their error size sits in the flat part of the synthetic noise curve (so error structure, not size, matters: wrong cube rotation, shrunken motion).
-3. Open: which RGB error component kills the benefit (ablate rotation / motion scale); figure + table via `make_paper_assets.py` (untouched so far); write-up. Assumptions to state: sim masks, frame-0 poses known, goal + gripper width known, best view picked by tracker visibility.
+3. Paper drafted and pushed to Overleaf 2026-12-02 (all sections; `make_paper_assets.py` now writes `paper/tables/{numbers,main_results,demos,noise,recon}.tex` and `paper/figs/{noise_curve,demos}.pdf`; prose quotes numbers only through the macros in `numbers.tex`; rerun it after new results). Open: which RGB error component kills the benefit (ablate rotation / motion scale). Assumptions to state: sim masks, frame-0 poses known, goal + gripper width known, best view picked by tracker visibility.
 Dev runs (superseded pilot with absolute inputs, training-length sweeps) are in `results_dev/` (gitignored), not `results/`.
 
 ## Compute rules (no wasted GPU)

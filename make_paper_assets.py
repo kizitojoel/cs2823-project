@@ -292,6 +292,28 @@ def tracks_figure(ep="ep_000", cam="cam_1", frames=(0, 24, 48, 71)):
     fig.subplots_adjust(left=0, right=1, bottom=0, top=0.92, wspace=0.02); fig.savefig(FIGS / "tracks.pdf", dpi=250); plt.close(fig)
 
 
+def poster_figures(ep="ep_000", cam="cam_1", t=48):
+    """Poster only: the three camera views of one demo, and true vs estimated depth for one frame."""
+    root, tr = ROOT / "data" / "recon_check" / ep, ROOT / "data" / "recon_check_tracks" / ep / cam / "rgb.npz"
+    if not tr.exists():
+        print("  (no local tracks: skipping poster figures)"); return
+    plt = setup_mpl()
+    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.36))
+    for k, ax in enumerate(axes):
+        ax.imshow(plt.imread(root / f"cam_{k}" / "rgb" / f"{t:04d}.png")); ax.set_title(f"camera {k + 1}", fontsize=8, pad=2); ax.axis("off")
+    fig.subplots_adjust(left=0, right=1, bottom=0, top=0.93, wspace=0.02); fig.savefig(FIGS / "views.pdf", dpi=250); plt.close(fig)
+    true = np.load(root / cam / "depth.npz")["depth_m"][t].astype(float).squeeze(); est = np.load(tr)["front_depth"][t].astype(float)
+    true[true <= 0] = np.nan
+    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.5))
+    axes[0].imshow(plt.imread(root / cam / "rgb" / f"{t:04d}.png")); axes[0].set_title("RGB frame", fontsize=8, pad=2)
+    for ax, d, name in ((axes[1], true, "true depth (m)"), (axes[2], est, "depth estimated from RGB (m)")):
+        im = ax.imshow(d, cmap="viridis", vmin=np.nanpercentile(d, 1), vmax=np.nanpercentile(d, 99)); ax.set_title(name, fontsize=8, pad=2)
+        cb = fig.colorbar(im, ax=ax, orientation="horizontal", fraction=0.045, pad=0.02); cb.ax.tick_params(labelsize=6, length=2)
+    for ax in axes:
+        ax.axis("off")
+    fig.subplots_adjust(left=0, right=1, bottom=0.09, top=0.93, wspace=0.03); fig.savefig(FIGS / "depth_compare.pdf", dpi=250); plt.close(fig)
+
+
 def demos_figure(policy):
     plt = setup_mpl(); fig, ax = plt.subplots(figsize=(3.3, 2.1)); seeds = set(policy[("robot", 5)]); ns = [1, 2, 5, 10, 25]
     for method, c, name, mk in (("robot", GREY, "robot demos only", "o"), ("gtB", BLUE, "+ true 3D labels", "s")):
@@ -315,7 +337,7 @@ def main():
     (TABLES / "recon.tex").write_text(recon_table(recon30))
     if ("reconB-rgb-trueRot-v100", N_MAIN) in policy:
         (TABLES / "ablation.tex").write_text(ablation_table(policy))
-    noise_figure(policy, labels); demos_figure(policy); tracks_figure()
+    noise_figure(policy, labels); demos_figure(policy); tracks_figure(); poster_figures()
     print(f"Wrote numbers, 4 tables and 2 figures from {sum(len(v) for v in policy.values())} policy runs.")
 
 

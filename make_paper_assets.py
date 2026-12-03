@@ -11,6 +11,7 @@ Writes (all auto-generated; never edit by hand):
   paper/tables/ablation.tex      which component of the RGB-only labels removes the benefit (written once those runs exist)
   paper/figs/noise_curve.pdf     success vs label noise, with the reconstructed-label runs placed on it
   paper/figs/demos.pdf           success vs number of robot demos
+  paper/figs/tracks.pdf          frames of one test video with the tracked points (needs data/recon_check* locally)
 """
 import collections
 import glob
@@ -249,6 +250,25 @@ def noise_figure(policy, labels):
     fig.tight_layout(pad=0.3); fig.savefig(FIGS / "noise_curve.pdf"); plt.close(fig)
 
 
+def tracks_figure(ep="ep_000", cam="cam_1", frames=(0, 24, 48, 71)):
+    """Frames of one rendered video with the points SpatialTrackerV2 tracked (true-depth mode)."""
+    video, tr = ROOT / "data" / "recon_check" / ep / cam, ROOT / "data" / "recon_check_tracks" / ep / cam / "rgbd.npz"
+    if not tr.exists():
+        print("  (no local tracks: skipping tracks figure)"); return
+    plt = setup_mpl(); z = np.load(tr)
+    xy = z["track2d"][..., :2] * (z["orig_hw"][::-1] / z["input_hw"][::-1]); vis = z["vis"][..., 0] > 0.5
+    # the tracker does not keep the query order: give each track the label of the nearest query in frame 0
+    lab = z["labels"][np.linalg.norm(xy[0][:, None] - z["queries_xy_orig"][None], axis=-1).argmin(1)]
+    fig, axes = plt.subplots(1, len(frames), figsize=(6.9, 1.78))
+    for ax, t in zip(axes, frames):
+        ax.imshow(plt.imread(video / "rgb" / f"{t:04d}.png"))
+        for k, c in ((1, "#56B4E9"), (0, "#E69F00")):
+            m = (lab == k) & vis[t]
+            ax.scatter(xy[t, m, 0], xy[t, m, 1], s=2.5, c=c, lw=0)
+        ax.set_title(f"frame {t}", fontsize=7, pad=2); ax.axis("off")
+    fig.subplots_adjust(left=0, right=1, bottom=0, top=0.92, wspace=0.02); fig.savefig(FIGS / "tracks.pdf", dpi=250); plt.close(fig)
+
+
 def demos_figure(policy):
     plt = setup_mpl(); fig, ax = plt.subplots(figsize=(3.3, 2.1)); seeds = set(policy[("robot", 5)]); ns = [1, 2, 5, 10, 25]
     for method, c, name, mk in (("robot", GREY, "robot demos only", "o"), ("gtB", BLUE, "+ true 3D labels", "s")):
@@ -272,7 +292,7 @@ def main():
     (TABLES / "recon.tex").write_text(recon_table(recon30))
     if ("reconB-rgb-trueRot-v100", N_MAIN) in policy:
         (TABLES / "ablation.tex").write_text(ablation_table(policy))
-    noise_figure(policy, labels); demos_figure(policy)
+    noise_figure(policy, labels); demos_figure(policy); tracks_figure()
     print(f"Wrote numbers, 4 tables and 2 figures from {sum(len(v) for v in policy.values())} policy runs.")
 
 

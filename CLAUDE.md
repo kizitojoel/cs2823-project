@@ -49,19 +49,20 @@ Video-derived 3D labels close >= half the gap between robot-only training and gr
 ## Current results
 | run_id | method | metric | value | notes |
 |---|---|---|---|---|
-| pilot-robot-N{5,10,25}-s{1,2,3}_20261130-1523 | robot demos only | success_once, 100 test eps, mean±sd over 3 seeds | 0.14±0.07 / 0.32±0.25 / 0.51±0.24 | N=5/10/25 |
-| pilot-gtB-N{5,10,25}-s{1,2,3}_20261130-1523 | + true 3D labels, 300 action-free demos, design B | same | 0.35±0.04 / 0.60±0.09 / 0.84±0.03 | pilot gate passed |
-| noise-*_20261130-17xx (+pilot seeds 1-3) | N=25, 8 seeds: robot / true labels / +0.5,1,2,4,8 cm iid noise / +32,100 cm / shuffled labels | success_once | 0.53 / 0.78 / 0.82,0.88,0.81,0.82,0.81 / 0.57,0.59 / 0.52 | flat to 8 cm; shuffled = baseline, so the gain is label information |
-| noise-gtB-{scale,bias}*_20261201 | N=25, 8 seeds: per-video scale sd 5/10/20% ; per-video offset 1/2/4/8 cm ; iid 16 cm | success_once | 0.76,0.83,0.85 ; 0.80,0.79,0.80,0.78 ; 0.64 | synthetic bias does not hurt |
-| recon30_20261201-0151 | SpatialTrackerV2, 30 test videos, median cube / gripper error | cm | true depth 0.25 (2.4 occluded) / 1.1 ; RGB-only raw 26 / 34, GT depth scale 1.8 / 7.8 | RGB depth scale 1.49±0.54; 9/30 videos occluded |
-| recon-*-v100_20261201-0203 | N=25, 8 seeds, same 100 demos: true labels / reconstructed with true depth / reconstructed RGB-only | success_once | 0.79 / 0.81 / 0.57 (robot-only 0.53) | labels: `results/labels-{rgbd,rgb}_*`; RGB labels: cube 2.2 cm, gripper 10 cm, cube rot 38 deg, motion x0.68 |
-| spatracker_onevideo{,_cam1}_20261128 | SpatialTrackerV2, ep_000 | cube position error | 0.3 cm true depth (unoccluded); ~3 cm RGB-only after GT scale | lost under occlusion (cam_0) |
+| pilot-*, *_20261203-0001 | demo sweep, robot only -> + true 3D labels (300 videos, design B), 16 seeds | success_once, 100 test eps | N=5: 0.18 -> 0.34; N=10: 0.33 -> 0.54; N=25: 0.51 -> 0.78 | all rows below: N=25, 16 seeds |
+| noise-* | iid noise 0.5-8 cm / 16, 32, 100 cm / scale sd 5-20% / offset 1-8 cm / shuffled | success_once | 0.78-0.83 / 0.63, 0.56, 0.62 / 0.77-0.82 / 0.76-0.78 / 0.55 | flat to 8 cm |
+| recon-*-v100 | same 100 demos: true labels / reconstructed true depth / reconstructed RGB-only | success_once | 0.78 / 0.82 / 0.58 | labels in `results/labels-{rgbd,rgb}_*`; RGB: cube 2.2 cm, gripper 10 cm, rot 38 deg, travel x0.68 |
+| ablate-reconB-rgb-true* | RGB labels with true values swapped in: rot / tcp / cube pos / rot+tcp / any set with cube pos | success_once | 0.62 / 0.66 / 0.74 / 0.68 / 0.74-0.77 | cube position is the component that matters |
+| ablate-gtB-{rot38*,motion0.68*} | true labels + rot error 38 deg (frame, drift) / cube travel x0.68 / cube+gripper travel x0.68 | success_once | 0.74, 0.78 / 0.71 / 0.66 | rotation harmless; shrink explains part only |
+| ablate-gtC, base2d-* | design C / 2D track targets / 2D box targets (300 videos; 2D keeps 3D state inputs) | success_once | 0.75 / 0.63 / 0.42 (N=10: 0.43, 0.42 vs robot 0.33) | 2D box below robot-only at N=25, unexplained |
+| recon30_20261201-0151 | SpatialTrackerV2, 30 test videos, median cube / gripper error | cm | true depth 0.25 (2.4 occluded) / 1.1 ; RGB-only raw 26 / 34, GT depth scale 1.8 / 7.8 | RGB depth scale 1.49±0.54; 9/30 occluded |
 
 ## Next TODOs
 Scope (decided 2026-11-30): minimal proof of concept for the class project = PushCube only, one head design (B), noise curve as the main result.
 1. DONE: noise curve (iid + structured), tracker on 30 videos, stretch run on reconstructed labels (`exp/render_videos.py` -> `exp/run_spatracker.py` -> `exp/build_labels.py` -> `exp/train_policy.py --cond recon`; training videos in cluster `data/recon_train*`).
 2. Headline: labels from true-depth reconstruction match true labels; RGB-only labels give no benefit although their error size sits in the flat part of the synthetic noise curve (so error structure, not size, matters: wrong cube rotation, shrunken motion).
-3. Paper drafted and pushed to Overleaf 2026-12-02 (all sections; `make_paper_assets.py` now writes `paper/tables/{numbers,main_results,demos,noise,recon}.tex` and `paper/figs/{noise_curve,demos}.pdf`; prose quotes numbers only through the macros in `numbers.tex`; rerun it after new results). Open: which RGB error component kills the benefit (ablate rotation / motion scale). Assumptions to state: sim masks, frame-0 poses known, goal + gripper width known, best view picked by tracker visibility.
+3. Paper updated and pushed to Overleaf 2026-12-03 with all of the above (`make_paper_assets.py` writes `paper/tables/{numbers,main_results,demos,noise,recon,ablation}.tex` and `paper/figs/{noise_curve,demos,tracks}.pdf`; prose quotes numbers only through macros in `numbers.tex`). New jobs: `exp/{ablate,baseline2d,sweep_seed}.sbatch <stamp> <seed>`.
+4. Open: what is wrong with RGB cube positions beyond shrunken travel (compare paths frame by frame; try a whole-video scale fit). Not run: design A, SAM 2 masks, PickCube. User to fix the email placeholder in `paper/main.tex`.
 Dev runs (superseded pilot with absolute inputs, training-length sweeps) are in `results_dev/` (gitignored), not `results/`.
 
 ## Compute rules (no wasted GPU)

@@ -69,13 +69,25 @@ def numbers(policy, recon30, labels):
              "Shuffled": "gtB-shuffled", "NoiseHalf": "gtB-noise0.5cm", "NoiseOne": "gtB-noise1cm", "NoiseTwo": "gtB-noise2cm",
              "NoiseFour": "gtB-noise4cm", "NoiseEight": "gtB-noise8cm", "NoiseSixteen": "gtB-noise16cm", "NoiseThirtyTwo": "gtB-noise32cm",
              "NoiseHundred": "gtB-noise100cm", "ScaleFive": "gtB-scale0.05", "ScaleTen": "gtB-scale0.1", "ScaleTwenty": "gtB-scale0.2",
-             "DesignC": "gtC", "RotFrame": "gtB-rot38frame-v100", "RotDrift": "gtB-rot38drift-v100",
+             "DesignC": "gtC", "TrackTwoD": "gtB-2dtrack", "BoxTwoD": "gtB-2dbox", "RotFrame": "gtB-rot38frame-v100", "RotDrift": "gtB-rot38drift-v100",
              "MotionCube": "gtB-motion0.68cube-v100", "MotionBoth": "gtB-motion0.68both-v100", "RotMotion": "gtB-rot38drift-motion0.68cube-v100",
              **{"Hybrid" + k: f"reconB-rgb-true{k}-v100" for k in HYBRIDS},
              "BiasOne": "gtB-bias1cm", "BiasTwo": "gtB-bias2cm", "BiasFour": "gtB-bias4cm", "BiasEight": "gtB-bias8cm"}
     S = {k: stats(policy, m) for k, m in conds.items() if (m, N_MAIN) in policy}
     for k, s in S.items():
         mac(f"Succ{k}", s["mean"]); mac(f"SuccSd{k}", s["sd"]); mac(f"Gain{k}", s["gain"]); mac(f"Better{k}", s["better"], "{:d}")
+    for k, meth in (("TrueTen", "gtB"), ("TrackTwoDTen", "gtB-2dtrack"), ("BoxTwoDTen", "gtB-2dbox")):   # 2D baselines at 10 demos
+        s = stats(policy, meth, 10); mac(f"Succ{k}", s["mean"]); mac(f"Gain{k}", s["gain"])
+    mac("SuccRobotTen", stats(policy, "robot", 10)["mean"])
+    hyb = [S["Hybrid" + k]["mean"] for k in HYBRIDS]
+    mac("HybridCubeposLo", min(S["Hybrid" + k]["mean"] for k in HYBRIDS if "Cubepos" in k))
+    mac("HybridCubeposHi", max(S["Hybrid" + k]["mean"] for k in HYBRIDS if "Cubepos" in k))
+    mac("HybridNoCubeposLo", min(S["Hybrid" + k]["mean"] for k in HYBRIDS if "Cubepos" not in k))
+    mac("HybridNoCubeposHi", max(S["Hybrid" + k]["mean"] for k in HYBRIDS if "Cubepos" not in k))
+    mac("SuccEndReconRgb", stats(policy, "reconB-rgb-v100", key="success_at_end")["mean"])
+    big = [S[k]["mean"] for k in ("NoiseSixteen", "NoiseThirtyTwo", "NoiseHundred")]
+    mac("NoiseBigLo", min(big)); mac("NoiseBigHi", max(big))
+    mac("GainSemReconRgb", S["ReconRgb"]["gain_sem"]); mac("GainSemShuffled", S["Shuffled"]["gain_sem"])
     mac("NumSeeds", S["Robot"]["n"], "{:d}")
     mac("SuccRobotLo", S["Robot"]["lo"]); mac("SuccRobotHi", S["Robot"]["hi"])
     mac("SuccEndRobot", stats(policy, "robot", key="success_at_end")["mean"]); mac("SuccEndTrue", stats(policy, "gtB", key="success_at_end")["mean"])
@@ -146,6 +158,9 @@ def main_table(policy, labels):
             row("+ reconstructed, true depth", "reconB-rgbd-v100", f"{ld['cube_pos_err_cm_valid_median']:.2f} / {ld['tcp_pos_err_cm_valid_median']:.1f}"),
             row("+ reconstructed, RGB only", "reconB-rgb-v100", f"{lr['cube_pos_err_cm_valid_median']:.1f} / {lr['tcp_pos_err_cm_valid_median']:.1f}"),
             r"\midrule",
+            row("+ true labels, shared trajectory head (design C)", "gtC", "0 / 0"),
+            row("+ 2D track labels (300 videos)", "gtB-2dtrack", "--"),
+            row("+ 2D box labels (300 videos)", "gtB-2dbox", "--"),
             row("+ shuffled labels (control)", "gtB-shuffled", "--")]
     n = stats(policy, "robot")["n"]
     cap = (f"PushCube success (\\%) with {N_MAIN} robot demonstrations, mean $\\pm$ s.d.\\ over {n} training seeds, 100 held-out episodes each. "

@@ -8,6 +8,7 @@ Writes (all auto-generated; never edit by hand):
   paper/tables/demos.tex         success vs number of robot demos
   paper/tables/noise.tex         success under synthetic label error
   paper/tables/recon.tex         SpatialTrackerV2 pose error on the 30 test videos
+  paper/tables/ablation.tex      which component of the RGB-only labels removes the benefit (written once those runs exist)
   paper/figs/noise_curve.pdf     success vs label noise, with the reconstructed-label runs placed on it
   paper/figs/demos.pdf           success vs number of robot demos
 """
@@ -52,6 +53,9 @@ def stats(policy, method, n=N_MAIN, seeds=None, key="success_once"):
                 better=int((d > 0).sum()), seeds=ss)
 
 
+HYBRIDS = ["Rot", "Tcp", "Cubepos", "RotTcp", "RotCubepos", "TcpCubepos", "RotTcpCubepos"]   # components replaced by true values
+
+
 # ---------------------------------------------------------------- numbers for the prose
 def numbers(policy, recon30, labels):
     out = []
@@ -64,6 +68,9 @@ def numbers(policy, recon30, labels):
              "Shuffled": "gtB-shuffled", "NoiseHalf": "gtB-noise0.5cm", "NoiseOne": "gtB-noise1cm", "NoiseTwo": "gtB-noise2cm",
              "NoiseFour": "gtB-noise4cm", "NoiseEight": "gtB-noise8cm", "NoiseSixteen": "gtB-noise16cm", "NoiseThirtyTwo": "gtB-noise32cm",
              "NoiseHundred": "gtB-noise100cm", "ScaleFive": "gtB-scale0.05", "ScaleTen": "gtB-scale0.1", "ScaleTwenty": "gtB-scale0.2",
+             "DesignC": "gtC", "RotFrame": "gtB-rot38frame-v100", "RotDrift": "gtB-rot38drift-v100",
+             "MotionCube": "gtB-motion0.68cube-v100", "MotionBoth": "gtB-motion0.68both-v100", "RotMotion": "gtB-rot38drift-motion0.68cube-v100",
+             **{"Hybrid" + k: f"reconB-rgb-true{k}-v100" for k in HYBRIDS},
              "BiasOne": "gtB-bias1cm", "BiasTwo": "gtB-bias2cm", "BiasFour": "gtB-bias4cm", "BiasEight": "gtB-bias8cm"}
     S = {k: stats(policy, m) for k, m in conds.items() if (m, N_MAIN) in policy}
     for k, s in S.items():
@@ -169,6 +176,29 @@ def noise_table(policy):
     return table(cap, "tab:noise", "lccc", r"Label error & Success & Gain & Seeds $\uparrow$", rows)
 
 
+def ablation_table(policy):
+    """Top: every label component either reconstructed from RGB or replaced by its true value. Bottom: true labels with
+    synthetic versions of the two errors seen in RGB-only labels."""
+    def row(cells, method):
+        s = stats(policy, method); return f"{cells} & {pm(s)} & {gain(s)} \\\\"
+    src = lambda k, name: "true" if name in k else "RGB"
+    wide = lambda text: f"\\multicolumn{{3}}{{l}}{{{text}}}"
+    rows = [row("RGB & RGB & RGB", "reconB-rgb-v100")]
+    rows += [row(f"{src(k, 'Cubepos')} & {src(k, 'Rot')} & {src(k, 'Tcp')}", f"reconB-rgb-true{k}-v100") for k in HYBRIDS]
+    rows += [r"\midrule", row(wide("True labels (100 videos)"), "gtB-v100"),
+             row(wide(r"+ rotation error 38$^\circ$, independent per frame"), "gtB-rot38frame-v100"),
+             row(wide(r"+ rotation error 38$^\circ$, drifting"), "gtB-rot38drift-v100"),
+             row(wide(r"+ cube travel $\times 0.68$"), "gtB-motion0.68cube-v100"),
+             row(wide(r"+ cube and gripper travel $\times 0.68$"), "gtB-motion0.68both-v100"),
+             row(wide(r"+ drifting rotation error and cube travel $\times 0.68$"), "gtB-rot38drift-motion0.68cube-v100")]
+    r = stats(policy, "robot"); n = stats(policy, "reconB-rgb-trueRot-v100")["n"]
+    cap = (f"Which part of the RGB-only labels removes the benefit ({N_MAIN} robot demonstrations, {n} seeds; robot-only training reaches {pm(r)}\\%). "
+           "Top: each label component is either reconstructed from RGB or replaced by its true value. "
+           "Bottom: true labels with synthetic versions of the two errors seen in the RGB-only labels. "
+           "Gain and the seed count are relative to robot-only training with the same seed.")
+    return table(cap, "tab:ablation", "lllccc", r"Cube pos.\ & Cube rot.\ & Gripper tip & Success & Gain & Seeds $\uparrow$", rows, star=True)
+
+
 def recon_table(r):
     def row(name, mode):
         v, o, h = r[f"{mode}/cube | cube visible >=95%"], r[f"{mode}/cube | cube occluded"], r[f"{mode}/gripper hand | all"]
@@ -240,6 +270,8 @@ def main():
     (TABLES / "demos.tex").write_text(demos_table(policy))
     (TABLES / "noise.tex").write_text(noise_table(policy))
     (TABLES / "recon.tex").write_text(recon_table(recon30))
+    if ("reconB-rgb-trueRot-v100", N_MAIN) in policy:
+        (TABLES / "ablation.tex").write_text(ablation_table(policy))
     noise_figure(policy, labels); demos_figure(policy)
     print(f"Wrote numbers, 4 tables and 2 figures from {sum(len(v) for v in policy.values())} policy runs.")
 

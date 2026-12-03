@@ -11,7 +11,8 @@ Test time uses the action head only.
 Conditions (--cond):
   robot : robot demos only (trajectory head off)                       -> baseline
   gt    : robot demos + true 3D labels from 300 action-free demos       -> upper bound
-          (--label-noise-cm / --label-scale-sd / --label-bias-cm add synthetic error, for the noise curve)
+          (--label-noise-cm / --label-scale-sd / --label-bias-cm add synthetic error, for the noise curve;
+           --label-rot-deg / --label-motion-scale imitate the two errors seen in RGB-only labels)
   recon : robot demos + labels reconstructed from rendered videos (--video-labels, see exp/build_labels.py)
 Head designs (--design): B = trajectory head sees video demos only; C = it also sees the robot demos' states.
 
@@ -56,6 +57,12 @@ def quat_rotate(q, p):
     return p + w * t + np.cross(v, t)
 
 
+def quat_mul(a, b):
+    """Hamilton product of quaternions (T,4), scalar first: rotation b followed by rotation a."""
+    aw, av, bw, bv = a[:, :1], a[:, 1:], b[:, :1], b[:, 1:]
+    return np.concatenate([aw * bw - (av * bv).sum(1, keepdims=True), aw * bv + bw * av + np.cross(av, bv)], 1)
+
+
 def features(tcp_pos, cube_pose, goal, width):
     """Policy input from raw quantities (numpy or torch, last dim = feature).
 
@@ -88,9 +95,34 @@ def sample_camera_eye(rng):
     return np.array([0.05, 0.0, 0.05]) + r * np.array([np.cos(el) * np.cos(az), np.cos(el) * np.sin(az), np.sin(el)])
 
 
+def look_at_camera(eye, target=(0.05, 0.0, 0.05)):
+    """(eye, R) for a camera at eye looking at the workspace; rows of R are the camera's right, down and forward axes."""
+    f = np.asarray(target) - eye; f /= np.linalg.norm(f)
+    r = np.cross(f, [0, 0, 1.0]); r /= np.linalg.norm(r)
+    return eye, np.stack([r, np.cross(f, r), f])
+
+
+def project(p, cam):
+    """World points (...,3) -> normalised image coordinates (...,2) (focal length 1)."""
+    q = (p - cam[0]) @ cam[1].T
+    return q[..., :2] / q[..., 2:]
+
+
 def corrupt(demo, args, rng):
     """Synthetic reconstruction error on one action-free demo (a "video"). All three kinds can be combined."""
     d = dict(demo, tcp=demo["tcp"].copy(), cube=demo["cube"].copy(), goal=demo["goal"].copy())
+    if args.label_motion_scale != 1:   # travel shrunk/stretched about the first frame (RGB-only labels underestimate cube travel)
+        for k in (("cube", "tcp") if args.label_motion_target == "both" else ("cube",)):
+            d[k][:, :3] = d[k][:1, :3] + args.label_motion_scale * (d[k][:, :3] - d[k][:1, :3])
+    if args.label_rot_deg > 0:         # cube orientation error with a mean angle of label_rot_deg over the video
+        T = len(d["cube"]); sd = np.deg2rad(args.label_rot_deg) / np.sqrt(2 / np.pi)       # half-normal with that mean
+        if args.label_rot_mode == "frame":   # independent random rotation in every frame
+            axis, ang = rng.normal(size=(T, 3)), np.abs(rng.normal(0, sd, T))
+        else:                                # drift: zero in the first frame, growing linearly about one axis per video
+            axis, ang = np.tile(rng.normal(size=3), (T, 1)), 2 * np.abs(rng.normal(0, sd)) * np.linspace(0, 1, T)
+        axis /= np.linalg.norm(axis, axis=1, keepdims=True)
+        err = np.concatenate([np.cos(ang / 2)[:, None], np.sin(ang / 2)[:, None] * axis], 1)
+        d["cube"][:, 3:] = quat_mul(err, d["cube"][:, 3:])
     if args.label_scale_sd > 0:   # per-video depth-scale error: the whole scene is stretched along rays from the camera
         eye, sc = sample_camera_eye(rng), 1 + rng.normal(0, args.label_scale_sd)
         d["tcp"] = eye + sc * (d["tcp"] - eye); d["goal"] = eye + sc * (d["goal"] - eye)
@@ -103,8 +135,12 @@ def corrupt(demo, args, rng):
     return d
 
 
-def make_samples(demo, kp_local):
+def make_samples(demo, kp_local, cam=None, label_dim="3d"):
     """One demo -> (inputs (T,14), action chunks (T,H*4), trajectory targets (T,H*(3+1+N_KP*3))).
+
+    2D baselines (cam given): the targets are image-plane quantities seen from that camera instead of 3D motion.
+    "2dtrack": 2D motion of the gripper tip and of the 32 keypoints (ATM-style);  "2dbox": 2D motion of the gripper tip
+    and the change of the cube's bounding box (HPT-style).  The inputs are unchanged.
 
     If the demo has a per-frame "valid" mask (reconstructed labels), samples whose 8-step window touches an
     invalid frame are dropped.
@@ -117,6 +153,12 @@ def make_samples(demo, kp_local):
     ee = (tcp[idx] - tcp[:T, None]) * DELTA_SCALE                                     # (T,H,3)
     wd = width[idx] * WIDTH_SCALE                                                     # (T,H,1)
     km = (kp[idx] - kp[:T, None]).reshape(T, H, -1) * DELTA_SCALE                     # (T,H,K*3)
+    if cam is not None:
+        tcp2, kp2 = project(tcp, cam), project(kp, cam)                               # (T+1,2), (T+1,K,2)
+        ee = (tcp2[idx] - tcp2[:T, None]) * DELTA_SCALE
+        if label_dim == "2dbox":
+            kp2 = np.concatenate([kp2.min(1), kp2.max(1)], -1)                        # (T+1,4) box corners
+        km = (kp2[idx] - kp2[:T, None]).reshape(T, H, -1) * DELTA_SCALE
     pad = np.concatenate([act, np.tile(np.array([[0, 0, 0, act[-1, 3]]]), (H, 1))])   # after the demo ends: stay still
     a = pad[np.arange(T)[:, None] + np.arange(H)[None]]                               # (T,H,4)
     keep = np.ones(T, bool) if demo.get("valid") is None else demo["valid"][:T] & demo["valid"][idx].all(1)
@@ -131,11 +173,11 @@ def mlp(d_in, d_out, hidden, n_hidden):
 
 
 class Policy(nn.Module):
-    def __init__(self, d_in=14, hidden=256):
+    def __init__(self, d_in=14, hidden=256, traj_dim=H * (3 + 1 + N_KP * 3)):
         super().__init__()
         self.trunk = nn.Sequential(mlp(d_in, hidden, hidden, 2), nn.ReLU())           # 3 layers, 256 features out
         self.action_head = mlp(hidden, H * 4, hidden, 1)
-        self.traj_head = mlp(hidden, H * (3 + 1 + N_KP * 3), hidden, 1)
+        self.traj_head = mlp(hidden, traj_dim, hidden, 1)
 
 
 def train(args, n_demos, h5, device):
@@ -154,17 +196,25 @@ def train(args, n_demos, h5, device):
                 demo = corrupt(demo, args, rng)
             elif f"tcp_{i}" in labels:   # reconstructed gripper-tip and cube trajectories replace the true ones
                 assert len(labels[f"tcp_{i}"]) == len(demo["tcp"]), f"label length mismatch for demo {i}"
+                true = dict(tcp=demo["tcp"], cube=demo["cube"])
                 demo.update(tcp=labels[f"tcp_{i}"].astype(np.float64), cube=labels[f"cube_{i}"].astype(np.float64),
                             valid=labels[f"valid_{i}"].astype(bool))
+                if "tcp" in args.label_true:       # diagnostic: put the true value back for one component at a time
+                    demo["tcp"] = true["tcp"]
+                if "cubepos" in args.label_true:
+                    demo["cube"][:, :3] = true["cube"][:, :3]
+                if "rot" in args.label_true:
+                    demo["cube"][:, 3:] = true["cube"][:, 3:]
             else:
                 continue
-            parts.append(make_samples(demo, kp_local))
+            cam = None if args.label_dim == "3d" else look_at_camera(sample_camera_eye(np.random.default_rng([args.seed, int(i)])))
+            parts.append(make_samples(demo, kp_local, cam, args.label_dim))
         n_videos = len(parts); xv, _, yv = cat(parts)
         if args.shuffle_labels:  # control: targets no longer correspond to their inputs (no usable information)
             yv = yv[torch.randperm(len(yv), device=device)]
         if args.design == "C":
             xv, yv = torch.cat([xv, xr]), torch.cat([yv, yr])
-    model = Policy().to(device)
+    model = Policy(traj_dim=yv.shape[1]).to(device) if use_video else Policy().to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.steps)
     log = {}
@@ -222,6 +272,14 @@ def main():
     ap.add_argument("--label-name", default="", help="short name of the reconstructed label set, used in the run id")
     ap.add_argument("--label-scale-sd", type=float, default=0.0, help="per-video depth-scale error (sd of the scale factor)")
     ap.add_argument("--label-bias-cm", type=float, default=0.0, help="per-video constant offset (sd, cm), separate for gripper and cube")
+    ap.add_argument("--label-rot-deg", type=float, default=0.0, help="cube orientation error, mean angle in degrees")
+    ap.add_argument("--label-rot-mode", choices=["frame", "drift"], default="frame", help="independent per frame, or growing from 0 over the video")
+    ap.add_argument("--label-motion-scale", type=float, default=1.0, help="scale travel about the first frame (0.68 = shrunk to 68%%)")
+    ap.add_argument("--label-motion-target", choices=["cube", "both"], default="cube", help="shrink the cube's travel only, or the gripper's too")
+    ap.add_argument("--label-true", nargs="*", default=[], choices=["rot", "tcp", "cubepos"],
+                    help="cond recon: replace these components of the reconstructed labels by the true values")
+    ap.add_argument("--label-dim", choices=["3d", "2dtrack", "2dbox"], default="3d",
+                    help="2D baselines: trajectory targets are image-plane tracks / boxes from one random camera per video")
     ap.add_argument("--design", choices=["B", "C"], default="B")
     ap.add_argument("--n-demos", type=int, nargs="+", default=[25])
     ap.add_argument("--seed", type=int, default=1)
@@ -235,6 +293,7 @@ def main():
     ap.add_argument("--trace", type=int, default=0, help="save gripper/cube/action traces for the first N evaluation episodes")
     ap.add_argument("--results", default="results")
     args = ap.parse_args()
+    assert args.label_dim == "3d" or args.design == "B", "2D labels are implemented for design B only"
 
     import gymnasium as gym
     import mani_skill.envs  # noqa: F401  (registers PushCube-v1)
@@ -248,6 +307,10 @@ def main():
             if args.cond != "robot":
                 tag = (f"gt{args.design}" if args.cond == "gt" else f"recon{args.design}-{args.label_name}")
                 tag += f"-noise{args.label_noise_cm:g}cm" if args.label_noise_cm else ""
+                tag += f"-{args.label_dim}" if args.label_dim != "3d" else ""
+                tag += "-true" + "".join(k.capitalize() for k in ("rot", "tcp", "cubepos") if k in args.label_true) if args.label_true else ""
+                tag += f"-rot{args.label_rot_deg:g}{args.label_rot_mode}" if args.label_rot_deg else ""
+                tag += f"-motion{args.label_motion_scale:g}{args.label_motion_target}" if args.label_motion_scale != 1 else ""
                 tag += f"-scale{args.label_scale_sd:g}" if args.label_scale_sd else ""
                 tag += f"-bias{args.label_bias_cm:g}cm" if args.label_bias_cm else ""
                 tag += "-shuffled" if args.shuffle_labels else ""

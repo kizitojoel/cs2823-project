@@ -102,6 +102,25 @@ The plot shows the gain holds with fewer demos: 18% to 34% at 5 demos, 33% to 54
 ### Result 2: the size of the error does not predict the damage
 - We damaged the true labels on purpose. Random noise up to 8 cm, 20% scale errors and 8 cm offsets cost nothing.
 - The RGB-only labels are off by only 2.2 cm on the cube, and lose most of the benefit.
+
+**How big is 8 cm here?**
+
+| Quantity | Size |
+|---|---|
+| Cube width | 4 cm |
+| Distance the cube is pushed in a typical demonstration | 11 cm |
+| Target radius | 10 cm |
+| Noise we added, per axis, in every frame | up to 8 cm (about 13 cm in total distance) |
+| RGB-only label error on the cube | 2.2 cm |
+
+So the harmless noise moves the labelled cube by two cube-widths per axis, differently in every frame, which is
+more than the whole push. Frame to frame the labelled path looks like a random scatter. It still costs nothing,
+probably because it is zero on average: over about 20,000 frames the pluses and minuses cancel and the network
+learns the average, which is the true motion. (We did not test that explanation directly.) The benefit only starts
+to go at 16 cm (63%).
+
+The RGB-only error is about a quarter of that size and does the damage, because it is not zero on average: every
+video shortens the push and lifts the cube, so the average the network learns is itself wrong.
 - So how large the error is does not tell you how much it hurts. The kind of error does.
 
 ### Takeaways

@@ -1,0 +1,25 @@
+#!/bin/bash
+# Runs on the Mac. Releases this project's held SLURM jobs a few at a time, so that jobs from other projects of the
+# same user still get GPUs under the 4-GPU cap:   tools/release_held.sh "wrapup pick"
+# At most 2 of our jobs are active while any other job of the user is queued or running, otherwise 4.
+# Submit jobs held (sbatch --hold) or hold them (scontrol hold). Exits when nothing is held, or if ssh fails.
+NAMES=${1:-"wrapup pick"}
+while true; do
+  OUT=$(ssh -o BatchMode=yes -o ConnectTimeout=15 kempner 'squeue -u $USER -h -o "%i %j %T %r"') || { echo "ssh failed, stopping"; exit 1; }
+  HELD=(); ACTIVE=0; OTHER=0
+  while read -r ID NAME STATE REASON; do
+    [ -z "$ID" ] && continue
+    if [[ " $NAMES " == *" $NAME "* ]]; then
+      if [ "$REASON" = JobHeldUser ]; then HELD+=("$ID"); else ACTIVE=$((ACTIVE + 1)); fi
+    else OTHER=$((OTHER + 1)); fi
+  done <<< "$OUT"
+  [ ${#HELD[@]} -eq 0 ] && { echo "$(date +%H:%M) nothing held, done"; exit 0; }
+  CAP=4; [ $OTHER -gt 0 ] && CAP=2
+  N=$((CAP - ACTIVE))
+  if [ $N -gt 0 ]; then
+    IDS=$(printf "%s\n" "${HELD[@]}" | sort -n | head -$N | paste -sd, -)
+    ssh -o BatchMode=yes -o ConnectTimeout=15 kempner "scontrol release $IDS" || { echo "ssh failed, stopping"; exit 1; }
+    echo "$(date +%H:%M) released $IDS (active $ACTIVE, other $OTHER, held ${#HELD[@]})"
+  fi
+  sleep 60
+done

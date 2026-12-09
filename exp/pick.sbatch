@@ -33,4 +33,7 @@ else
   for NOISE in 2 8 32; do $RUN --cond gt --label-noise-cm $NOISE; done
   $RUN --cond gt --label-motion-scale 0.55 --label-motion-target cube
   $RUN --cond gt --label-motion-scale 0.55 --label-motion-target both
+  SWEEP="$BASE --exp pick --n-demos 10 50 --steps $5"     # fewer / more robot demos
+  $SWEEP --cond robot
+  $SWEEP --cond gt
 fi

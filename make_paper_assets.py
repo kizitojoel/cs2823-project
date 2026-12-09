@@ -168,7 +168,7 @@ def numbers(policy, recon30, labels, pick=None):
                      ("ReconDepth", "reconB-rgbd-v100"), ("ReconRgb", "reconB-rgb-v100")):
             st = stats(policy, m + LONG, base="robot" + LONG); mac(f"SuccLong{k}", st["mean"]); mac(f"GainLong{k}", st["gain"])
     if pick:
-        n = sorted({k[1] for k in pick})[0]; cfgs = sorted(glob.glob(str(RESULTS / "pick-robot*" / "config.yaml")))
+        n = N_MAIN; cfgs = sorted(glob.glob(str(RESULTS / "pick-robot*" / "config.yaml")))
         steps = int(re.search(r"^steps: (\d+)", Path(cfgs[0]).read_text(), re.M).group(1))
         mac("PickDemos", n, "{:d}"); mac("PickSteps", steps, "{:d}"); mac("PickSeeds", len(pick[("robot", n)]), "{:d}")
         base = "robot" + (f"-steps{steps}" if steps != 1000 else "")
@@ -177,6 +177,9 @@ def numbers(policy, recon30, labels, pick=None):
             m = m + (f"-steps{steps}" if steps != 1000 else "")
             if (m, n) in pick:
                 st = stats(pick, m, n, base=base); mac(f"PickSucc{k}", st["mean"]); mac(f"PickGain{k}", st["gain"]); mac(f"PickGainSem{k}", st["gain_sem"])
+        for nn, tag in ((10, "Ten"), (50, "Fifty")):   # fewer / more robot demos
+            if (base, nn) in pick:
+                mac(f"PickSuccRobot{tag}", stats(pick, base, nn)["mean"]); mac(f"PickSuccTrue{tag}", stats(pick, "gtB" + base[5:], nn, base=base)["mean"])
     return HEADER + "\n".join(out) + "\n", S
 
 
@@ -312,7 +315,7 @@ def steps_table(policy):
 
 
 def pick_table(pick):
-    n = sorted({k[1] for k in pick})[0]; suffix = next(k[0] for k in pick if k[0].startswith("robot"))[len("robot"):]
+    n = N_MAIN; suffix = next(k[0] for k in pick if k[0].startswith("robot"))[len("robot"):]
     def row(name, m):
         st = stats(pick, m + suffix, n, base="robot" + suffix)
         return f"{name} & {pm(st)} & " + (gain(st) if m != "robot" else "-- & --") + r" \\"

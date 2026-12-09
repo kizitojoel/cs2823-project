@@ -319,12 +319,12 @@ def pick_table(pick):
     def row(name, m):
         st = stats(pick, m + suffix, n, base="robot" + suffix)
         return f"{name} & {pm(st)} & " + (gain(st) if m != "robot" else "-- & --") + r" \\"
-    rows = [row(name, m) for name, m in (("Robot demonstrations only", "robot"), ("+ true 3D labels", "gtB"), ("+ shuffled labels", "gtB-shuffled"),
-            ("+ labels with 2\\,cm noise", "gtB-noise2cm"), ("+ labels with 4\\,cm noise", "gtB-noise4cm"), ("+ labels with 8\\,cm noise", "gtB-noise8cm"), ("+ labels with 32\\,cm noise", "gtB-noise32cm"),
-            (r"+ labels, cube travel $\times 0.55$", "gtB-motion0.55cube"), (r"+ labels, cube and gripper travel $\times 0.55$", "gtB-motion0.55both"))
+    rows = [row(name, m) for name, m in (("Robot demos only", "robot"), ("+ true 3D labels", "gtB"), ("+ shuffled labels", "gtB-shuffled"),
+            ("+ 2\\,cm noise", "gtB-noise2cm"), ("+ 4\\,cm noise", "gtB-noise4cm"), ("+ 8\\,cm noise", "gtB-noise8cm"), ("+ 32\\,cm noise", "gtB-noise32cm"),
+            (r"+ cube travel $\times 0.55$", "gtB-motion0.55cube"), (r"+ cube, gripper travel $\times 0.55$", "gtB-motion0.55both"))
             if (m + suffix, n) in pick]
     cap = (f"Second task: PickCube, {n} robot demonstrations, ground-truth labels from 300 action-free demonstrations "
-           f"({stats(pick, 'robot' + suffix, n)['n']} seeds). No video reconstruction was run for this task.")
+           f"({stats(pick, 'robot' + suffix, n)['n']} seeds); the noise and travel rows corrupt those labels. No video was reconstructed for this task.")
     return table(cap, "tab:pick", "lccc", r"Training data & Success & Gain & Seeds $\uparrow$", rows)
 
 

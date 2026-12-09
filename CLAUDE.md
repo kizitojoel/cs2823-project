@@ -51,19 +51,23 @@ Video-derived 3D labels close >= half the gap between robot-only training and gr
 |---|---|---|---|---|
 | pilot-*, *_20261203-0001 | demo sweep, robot only -> + true 3D labels (300 videos, design B), 16 seeds | success_once, 100 test eps | N=5: 0.18 -> 0.34; N=10: 0.33 -> 0.54; N=25: 0.51 -> 0.78 | all rows below: N=25, 16 seeds |
 | noise-* | iid noise 0.5-8 cm / 16, 32, 100 cm / scale sd 5-20% / offset 1-8 cm / shuffled | success_once | 0.78-0.83 / 0.63, 0.56, 0.62 / 0.77-0.82 / 0.76-0.78 / 0.55 | flat to 8 cm |
-| recon-*-v100 | same 100 demos: true labels / reconstructed true depth / reconstructed RGB-only | success_once | 0.78 / 0.82 / 0.58 | labels in `results/labels-{rgbd,rgb}_*`; RGB: cube 2.2 cm, gripper 10 cm, rot 38 deg, travel x0.68 |
+| recon-*-v100 | same 100 demos: true labels / reconstructed true depth / reconstructed RGB-only | success_once | 0.78 / 0.82 / 0.58 | labels in `results/labels-{rgbd,rgb}_*`; RGB: cube 2.2 cm, gripper 10 cm, rot 38 deg, travel along the push x0.55 |
 | ablate-reconB-rgb-true* | RGB labels with true values swapped in: rot / tcp / cube pos / rot+tcp / any set with cube pos | success_once | 0.62 / 0.66 / 0.74 / 0.68 / 0.74-0.77 | cube position is the component that matters |
-| ablate-gtB-{rot38*,motion0.68*} | true labels + rot error 38 deg (frame, drift) / cube travel x0.68 / cube+gripper travel x0.68 | success_once | 0.74, 0.78 / 0.71 / 0.66 | rotation harmless; shrink explains part only |
+| ablate-gtB-{rot38*,motion0.68*} | true labels + rot error 38 deg (frame, drift) / cube travel x0.68 / cube+gripper travel x0.68 | success_once | 0.74, 0.78 / 0.71 / 0.66 | rotation harmless; x0.68 is a milder shrink than the measured x0.55 |
+| diag-*, repair-*_20261209-2300 | true labels + cube travel x0.55 / + lift / + both / each video's measured error; RGB labels repaired: table plane / height held / gripper-aligned / oracle similarity | success_once | 0.65 / 0.76 / 0.66 / 0.69 (target: hybrid with only cube pos reconstructed, 0.68); 0.78 / 0.61 / 0.70 / 0.62 | shrink is the cause, lift is not; table-plane repair (2D track + known plane, calibrated camera) restores the full benefit; no global rescale fixes it |
+| pseudo-*, steps-* | pseudo-actions (linear IDM, R2 0.88) from true / true-depth / RGB paths; 3000 steps: robot / true / true depth / RGB / shuffled | success_once | 0.56 / 0.63 / 0.72; 0.36 / 0.70 / 0.71 / 0.43 / 0.36 | pseudo-actions below trajectory head, ordering unexplained; conclusions hold at 3000 steps |
+| pick-*_20261209-2300 | PickCube-v1, true labels only (N=25, 1000 steps, set on validation): robot / true / shuffled / noise 2, 4, 8, 32 cm / cube travel x0.55 | success_once | 0.47 / 0.67 / 0.48 / 0.82, 0.63, 0.19, 0.01 / 0.65 | labels help; tolerances differ from PushCube (8 cm noise harmful, shrink harmless) |
 | ablate-gtC, base2d-* | design C / 2D track targets / 2D box targets (300 videos; 2D keeps 3D state inputs) | success_once | 0.75 / 0.63 / 0.42 (N=10: 0.43, 0.42 vs robot 0.33) | 2D box below robot-only at N=25, unexplained |
 | recon30_20261201-0151 | SpatialTrackerV2, 30 test videos, median cube / gripper error | cm | true depth 0.25 (2.4 occluded) / 1.1 ; RGB-only raw 26 / 34, GT depth scale 1.8 / 7.8 | RGB depth scale 1.49±0.54; 9/30 occluded |
 
 ## Next TODOs
-Scope (decided 2026-11-30): minimal proof of concept for the class project = PushCube only, one head design (B), noise curve as the main result.
-1. DONE: noise curve (iid + structured), tracker on 30 videos, stretch run on reconstructed labels (`exp/render_videos.py` -> `exp/run_spatracker.py` -> `exp/build_labels.py` -> `exp/train_policy.py --cond recon`; training videos in cluster `data/recon_train*`).
-2. Headline: labels from true-depth reconstruction match true labels; RGB-only labels give no benefit although their error size sits in the flat part of the synthetic noise curve (so error structure, not size, matters: wrong cube rotation, shrunken motion).
-3. Paper updated and pushed to Overleaf 2026-12-03 with all of the above (`make_paper_assets.py` writes `paper/tables/{numbers,main_results,demos,noise,recon,ablation}.tex` and `paper/figs/{noise_curve,demos,tracks}.pdf`; prose quotes numbers only through macros in `numbers.tex`). New jobs: `exp/{ablate,baseline2d,sweep_seed}.sbatch <stamp> <seed>`.
-4. Open: what is wrong with RGB cube positions beyond shrunken travel (compare paths frame by frame; try a whole-video scale fit). Not run: design A, SAM 2 masks, PickCube. User to fix the email placeholder in `paper/main.tex`.
-Dev runs (superseded pilot with absolute inputs, training-length sweeps) are in `results_dev/` (gitignored), not `results/`.
+Scope (decided 2026-11-30): minimal proof of concept = PushCube core, design B, noise curve; PickCube added 2026-12-09 with true labels only.
+1. DONE and in the paper (pushed to Overleaf 2026-12-10): noise curve, tracker eval, reconstructed labels, swap ablation, 2D baselines, label diagnosis (`exp/diagnose_labels.py`), diagnosis test, label repairs (`exp/build_labels.py --fix`), pseudo-actions (`--video-use`), 3000 steps, PickCube (`--env PickCube-v1`).
+2. Headline: true-depth reconstruction matches true labels; RGB-only loses most of the gain because estimated depth shortens the object's travel (x0.55); a table-plane constraint on the object's 2D tracks repairs it. Which errors matter is task-specific.
+3. Jobs: `exp/{wrapup,pick,repair_labels,get_demos}.sbatch`; pipeline `render_videos -> run_spatracker -> build_labels -> train_policy`. `make_paper_assets.py` writes all `paper/tables/*.tex` and figures; prose quotes numbers only through macros in `numbers.tex`.
+4. Open: object depth when it leaves the table (PickCube reconstruction), DROID, SAM 2 masks, image policy, design A. PickCube noise 2 cm beats clean labels (unexplained). User to fix the email placeholder in `paper/main.tex`.
+5. Sharing GPUs: the user runs other projects under the same 4-GPU cap. Submit batches held and release with `tools/release_held.sh` (2 at a time while other jobs are queued).
+Dev runs are in `results_dev/` (gitignored), not `results/`.
 
 ## Compute rules (no wasted GPU)
 - Do NOT submit exp/baseline_realonly.sbatch as-is: it trains ManiSkill's stock Diffusion Policy, which is not the paper's model. Keep it only as a template.

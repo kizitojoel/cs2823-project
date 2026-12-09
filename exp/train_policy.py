@@ -108,12 +108,25 @@ def project(p, cam):
     return q[..., :2] / q[..., 2:]
 
 
-def corrupt(demo, args, rng):
-    """Synthetic reconstruction error on one action-free demo (a "video"). All three kinds can be combined."""
+def corrupt(demo, args, rng, diag=None):
+    """Synthetic reconstruction error on one action-free demo (a "video"). The kinds can be combined.
+
+    diag: this demo's row from exp/diagnose_labels.py (travel_ratio, side_drift_cm, up_drift_cm), for --label-diag.
+    """
     d = dict(demo, tcp=demo["tcp"].copy(), cube=demo["cube"].copy(), goal=demo["goal"].copy())
+    c = demo["cube"][:, :3]; dt = c[-1] - c[0]; total = max(float(np.linalg.norm(dt[:2])), 1e-9)
+    u = np.array([dt[0], dt[1], 0.0]) / total; side = np.array([-u[1], u[0], 0.0])
+    along = (c - c[0]) @ u                                   # true progress of the cube along its push (m), per frame
+    if diag is not None and np.isfinite(diag["travel_ratio"]):
+        # the measured error of this video's RGB-only cube path, as a linear function of the true progress:
+        # travel along the push shrunk to travel_ratio, plus the measured sideways and upward drift at the end
+        drift = diag["side_drift_cm"] / 100 * side + diag["up_drift_cm"] / 100 * np.array([0, 0, 1.0])
+        d["cube"][:, :3] = c + (diag["travel_ratio"] - 1) * along[:, None] * u + np.clip(along / total, 0, 1)[:, None] * drift
     if args.label_motion_scale != 1:   # travel shrunk/stretched about the first frame (RGB-only labels underestimate cube travel)
         for k in (("cube", "tcp") if args.label_motion_target == "both" else ("cube",)):
             d[k][:, :3] = d[k][:1, :3] + args.label_motion_scale * (d[k][:, :3] - d[k][:1, :3])
+    if args.label_lift_frac != 0:      # the cube rises off the table in proportion to how far it has really been pushed
+        d["cube"][:, 2] += args.label_lift_frac * along
     if args.label_rot_deg > 0:         # cube orientation error with a mean angle of label_rot_deg over the video
         T = len(d["cube"]); sd = np.deg2rad(args.label_rot_deg) / np.sqrt(2 / np.pi)       # half-normal with that mean
         if args.label_rot_mode == "frame":   # independent random rotation in every frame
@@ -165,6 +178,28 @@ def make_samples(demo, kp_local, cam=None, label_dim="3d"):
     return x[keep], a.reshape(T, -1)[keep], np.concatenate([ee, wd, km], -1).reshape(T, -1)[keep]
 
 
+def idm_features(tcp):
+    """Per step: gripper-tip displacement over the next step and over the previous one (T,6), plus a constant."""
+    nxt = tcp[1:] - tcp[:-1]; prv = np.concatenate([np.zeros((1, 3)), nxt[:-1]])
+    return np.concatenate([nxt, prv, np.ones((len(nxt), 1))], 1) * np.array([DELTA_SCALE] * 6 + [1.0])
+
+
+def fit_idm(robot_demos):
+    """Linear inverse dynamics from the robot demos only: gripper-tip motion -> the xyz action that caused it.
+
+    Used to turn action-free gripper trajectories into pseudo-actions. The gripper command is not observable from
+    motion; it is set to the robot demos' mean command."""
+    F = np.concatenate([idm_features(d["tcp"]) for d in robot_demos]); A = np.concatenate([d["actions"] for d in robot_demos])
+    W = np.linalg.lstsq(F, A[:, :3], rcond=None)[0]
+    r2 = 1 - ((F @ W - A[:, :3]) ** 2).sum() / ((A[:, :3] - A[:, :3].mean(0)) ** 2).sum()
+    return W, float(A[:, 3].mean()), float(r2)
+
+
+def pseudo_actions(tcp, W, grip):
+    a = np.clip(idm_features(tcp) @ W, -1, 1)
+    return np.concatenate([a, np.full((len(a), 1), grip)], 1)
+
+
 def mlp(d_in, d_out, hidden, n_hidden):
     layers, d = [], d_in
     for _ in range(n_hidden):
@@ -185,15 +220,21 @@ def train(args, n_demos, h5, device):
     kp_local = keypoints_local()
     robot_ids = np.random.default_rng(args.seed).permutation(ROBOT_POOL)[:n_demos]   # nested: N=5 contains N=2
     cat = lambda parts: [torch.tensor(np.concatenate(p), dtype=torch.float32, device=device) for p in zip(*parts)]
-    xr, ar, yr = cat([make_samples(load_demo(h5, i, check=(k == 0)), kp_local) for k, i in enumerate(robot_ids)])
-    use_video = args.cond != "robot"
+    robot_demos = [load_demo(h5, i, check=(k == 0)) for k, i in enumerate(robot_ids)]
+    xr, ar, yr = cat([make_samples(d, kp_local) for d in robot_demos])
+    use_video = args.cond != "robot"; use_traj = use_video and args.video_use != "pseudo"
+    use_pseudo = use_video and args.video_use != "traj"; idm_r2 = None
     if use_video:
         video_ids = np.arange(args.video_range[0], args.video_range[1]); parts = []
         labels = np.load(args.video_labels) if args.cond == "recon" else None
+        diag = json.load(open(args.label_diag))["sets"][args.label_diag_set]["per_demo"] if args.label_diag else {}
+        if use_pseudo:
+            W_idm, grip, idm_r2 = fit_idm(robot_demos); print(f"    inverse dynamics fit on robot demos: R2 {idm_r2:.3f}", flush=True)
         for i in video_ids:
             demo = load_demo(h5, i)
             if labels is None:
-                demo = corrupt(demo, args, rng)
+                assert not args.label_diag or str(i) in diag, f"no diagnosis row for demo {i}"
+                demo = corrupt(demo, args, rng, diag.get(str(i)))
             elif f"tcp_{i}" in labels:   # reconstructed gripper-tip and cube trajectories replace the true ones
                 assert len(labels[f"tcp_{i}"]) == len(demo["tcp"]), f"label length mismatch for demo {i}"
                 true = dict(tcp=demo["tcp"], cube=demo["cube"])
@@ -207,9 +248,11 @@ def train(args, n_demos, h5, device):
                     demo["cube"][:, 3:] = true["cube"][:, 3:]
             else:
                 continue
+            if use_pseudo:   # actions inferred from the (labelled) gripper-tip path; the true actions are never used
+                demo["actions"] = pseudo_actions(demo["tcp"], W_idm, grip)
             cam = None if args.label_dim == "3d" else look_at_camera(sample_camera_eye(np.random.default_rng([args.seed, int(i)])))
             parts.append(make_samples(demo, kp_local, cam, args.label_dim))
-        n_videos = len(parts); xv, _, yv = cat(parts)
+        n_videos = len(parts); xv, av, yv = cat(parts)
         if args.shuffle_labels:  # control: targets no longer correspond to their inputs (no usable information)
             yv = yv[torch.randperm(len(yv), device=device)]
         if args.design == "C":
@@ -222,14 +265,17 @@ def train(args, n_demos, h5, device):
         i = torch.randint(len(xr), (args.batch,), device=device)
         la = nn.functional.mse_loss(model.action_head(model.trunk(xr[i])), ar[i]); loss = la; lt = torch.zeros(())
         if use_video:
-            j = torch.randint(len(xv), (args.batch,), device=device)
-            lt = nn.functional.mse_loss(model.traj_head(model.trunk(xv[j])), yv[j]); loss = la + args.traj_weight * lt
+            j = torch.randint(len(xv), (args.batch,), device=device); fv = model.trunk(xv[j])
+            if use_traj:
+                lt = nn.functional.mse_loss(model.traj_head(fv), yv[j]); loss = loss + args.traj_weight * lt
+            if use_pseudo:   # the action head also learns from the videos' pseudo-actions
+                loss = loss + nn.functional.mse_loss(model.action_head(fv), av[j])
         opt.zero_grad(); loss.backward(); opt.step(); sched.step()
         if step % max(1, args.steps // 5) == 0 or step == args.steps - 1:
             log[step] = dict(action_loss=la.item(), traj_loss=lt.item())
             print(f"    step {step:6d}  action loss {la.item():.5f}  traj loss {lt.item():.5f}", flush=True)
     return model, dict(robot_demo_ids=robot_ids.tolist(), n_robot_samples=len(xr), n_video_samples=len(xv) if use_video else 0,
-                       n_videos=n_videos if use_video else 0,
+                       n_videos=n_videos if use_video else 0, idm_r2=idm_r2,
                        train_log=log)
 
 
@@ -276,6 +322,11 @@ def main():
     ap.add_argument("--label-rot-mode", choices=["frame", "drift"], default="frame", help="independent per frame, or growing from 0 over the video")
     ap.add_argument("--label-motion-scale", type=float, default=1.0, help="scale travel about the first frame (0.68 = shrunk to 68%%)")
     ap.add_argument("--label-motion-target", choices=["cube", "both"], default="cube", help="shrink the cube's travel only, or the gripper's too")
+    ap.add_argument("--label-lift-frac", type=float, default=0.0, help="cube height error: rises by this fraction of its true travel")
+    ap.add_argument("--label-diag", default=None, help="metrics.json of exp/diagnose_labels.py: give every video its measured cube-path error")
+    ap.add_argument("--label-diag-set", default="rgb", help="which label set of --label-diag to imitate")
+    ap.add_argument("--video-use", choices=["traj", "pseudo", "both"], default="traj",
+                    help="what the videos train: the trajectory head, the action head through pseudo-actions (inverse dynamics), or both")
     ap.add_argument("--label-true", nargs="*", default=[], choices=["rot", "tcp", "cubepos"],
                     help="cond recon: replace these components of the reconstructed labels by the true values")
     ap.add_argument("--label-dim", choices=["3d", "2dtrack", "2dbox"], default="3d",
@@ -294,6 +345,7 @@ def main():
     ap.add_argument("--results", default="results")
     args = ap.parse_args()
     assert args.label_dim == "3d" or args.design == "B", "2D labels are implemented for design B only"
+    assert args.video_use == "traj" or (args.design == "B" and args.label_dim == "3d"), "pseudo-actions: design B, 3D labels only"
 
     import gymnasium as gym
     import mani_skill.envs  # noqa: F401  (registers PushCube-v1)
@@ -311,10 +363,14 @@ def main():
                 tag += "-true" + "".join(k.capitalize() for k in ("rot", "tcp", "cubepos") if k in args.label_true) if args.label_true else ""
                 tag += f"-rot{args.label_rot_deg:g}{args.label_rot_mode}" if args.label_rot_deg else ""
                 tag += f"-motion{args.label_motion_scale:g}{args.label_motion_target}" if args.label_motion_scale != 1 else ""
+                tag += f"-lift{args.label_lift_frac:g}" if args.label_lift_frac else ""
+                tag += f"-diag{args.label_diag_set}" if args.label_diag else ""
                 tag += f"-scale{args.label_scale_sd:g}" if args.label_scale_sd else ""
                 tag += f"-bias{args.label_bias_cm:g}cm" if args.label_bias_cm else ""
                 tag += "-shuffled" if args.shuffle_labels else ""
+                tag += {"traj": "", "pseudo": "-pa", "both": "-patraj"}[args.video_use]
                 tag += f"-v{args.video_range[1] - args.video_range[0]}" if args.video_range != [600, 900] else ""
+            tag += f"-steps{args.steps}" if args.steps != 1000 else ""
             run_id = f"{args.exp}-{tag}-N{n}-s{args.seed}_{args.stamp}"
             print(f"== {run_id} (device {device})", flush=True); t0 = time.time()
             model, info = train(args, n, h5, device); t1 = time.time()

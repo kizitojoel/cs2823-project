@@ -1,4 +1,4 @@
-"""Small trunk + heads policy for PushCube-v1 (state inputs): train, then evaluate in simulation.
+"""Small trunk + heads policy for PushCube-v1 or PickCube-v1 (state inputs, --env): train, then evaluate in simulation.
 
 Inputs (14 numbers, all recoverable from a video in principle): gripper-tip position, cube position relative to the
 gripper tip, cube quaternion, goal position relative to the cube, gripper width.  Robot joint angles/velocities are deliberately NOT used.
@@ -36,8 +36,17 @@ POS_SCALE, DELTA_SCALE, WIDTH_SCALE = 10.0, 20.0, 25.0   # fixed input/target sc
 ROBOT_POOL = np.arange(0, 500)       # demo ids robot demos are drawn from
 VIDEO_POOL = np.arange(600, 900)     # 300 disjoint demo ids used as action-free "videos"
 EVAL_SEED0 = 100000                  # evaluation episodes use env seeds EVAL_SEED0 + i (demos use seeds < 1000)
-# layout of ManiSkill's 35-d state observation for PushCube-v1: qpos 0:9, qvel 9:18, tcp_pose 18:25, goal 25:28, cube 28:35
+# layout of ManiSkill's state observation.  PushCube-v1 (35-d): qpos 0:9, qvel 9:18, tcp_pose 18:25, goal 25:28, cube 28:35
 QPOS, TCP, GOAL, CUBE = slice(0, 9), slice(18, 25), slice(25, 28), slice(28, 35)
+GOAL_ACTOR, DIST_DIMS = "goal_region", 2     # distance to the goal is measured in the table plane for pushing
+# PickCube-v1 (42-d): qpos 0:9, qvel 9:18, is_grasped 18, tcp_pose 19:26, goal 26:29, cube 29:36, two relative vectors 36:42
+LAYOUTS = {"PushCube-v1": (slice(18, 25), slice(25, 28), slice(28, 35), "goal_region", 2),
+           "PickCube-v1": (slice(19, 26), slice(26, 29), slice(29, 36), "goal_site", 3)}
+
+
+def set_env(env_id):
+    global TCP, GOAL, CUBE, GOAL_ACTOR, DIST_DIMS
+    TCP, GOAL, CUBE, GOAL_ACTOR, DIST_DIMS = LAYOUTS[env_id]
 
 
 def keypoints_local():
@@ -81,7 +90,7 @@ def load_demo(h5, eid, check=False):
     if check:  # make sure the observation layout assumed above is right
         es = g["env_states"]
         assert np.allclose(obs[:, CUBE], es["actors/cube"][:, :7], atol=1e-4), "cube pose slice is wrong"
-        assert np.allclose(obs[:, GOAL], es["actors/goal_region"][:, :3], atol=1e-4), "goal slice is wrong"
+        assert np.allclose(obs[:, GOAL], es[f"actors/{GOAL_ACTOR}"][:, :3], atol=1e-4), "goal slice is wrong"
         dq = np.abs(obs[:, QPOS] - es["articulations/panda"][:, 13:22]).max()   # joint angles: recorded obs vs saved sim state
         print(f"    layout check ok (cube, goal exact; joint angles differ by at most {dq:.4f} rad)", flush=True)
         assert dq < 0.05, "qpos slice is wrong"
@@ -295,7 +304,7 @@ def evaluate(model, env, args, device):
                 o = torch.as_tensor(obs).reshape(-1).cpu().numpy(); tr.append(np.concatenate([o[TCP][:3], o[CUBE][:3], o[GOAL], o[QPOS][7:9], act]))
             obs, _, _, _, info = env.step(act)
             o = torch.as_tensor(obs).reshape(-1).cpu().numpy()
-            d = float(np.linalg.norm(o[CUBE][:2] - o[GOAL][:2])); min_d = min(min_d, d)
+            d = float(np.linalg.norm(o[CUBE][:DIST_DIMS] - o[GOAL][:DIST_DIMS])); min_d = min(min_d, d)
             once = once or bool(torch.as_tensor(info["success"]).reshape(-1)[0])
         if tr:
             traces.append(np.stack(tr))
@@ -309,8 +318,8 @@ def evaluate(model, env, args, device):
 
 def main():
     ap = argparse.ArgumentParser()
-    demo_dir = os.path.expanduser("~/.maniskill/demos/PushCube-v1/motionplanning")
-    ap.add_argument("--demo", default=f"{demo_dir}/trajectory.state.pd_ee_delta_pos.physx_cpu.h5")
+    ap.add_argument("--env", choices=sorted(LAYOUTS), default="PushCube-v1")
+    ap.add_argument("--demo", default=None, help="demo file (default: the task's converted motion-planning demos)")
     ap.add_argument("--exp", default="pilot"); ap.add_argument("--stamp", default=time.strftime("%Y%m%d-%H%M"))
     ap.add_argument("--cond", choices=["robot", "gt", "recon"], default="robot")
     ap.add_argument("--video-range", type=int, nargs=2, default=[int(VIDEO_POOL[0]), int(VIDEO_POOL[-1]) + 1], help="demo ids [a, b) used as videos")
@@ -347,11 +356,13 @@ def main():
     assert args.label_dim == "3d" or args.design == "B", "2D labels are implemented for design B only"
     assert args.video_use == "traj" or (args.design == "B" and args.label_dim == "3d"), "pseudo-actions: design B, 3D labels only"
 
+    set_env(args.env)
+    args.demo = args.demo or os.path.expanduser(f"~/.maniskill/demos/{args.env}/motionplanning/trajectory.state.pd_ee_delta_pos.physx_cpu.h5")
     import gymnasium as gym
-    import mani_skill.envs  # noqa: F401  (registers PushCube-v1)
+    import mani_skill.envs  # noqa: F401  (registers the tasks)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     torch.set_num_threads(int(os.environ.get("SLURM_CPUS_PER_TASK", "4")))
-    env = gym.make("PushCube-v1", obs_mode="state", control_mode="pd_ee_delta_pos", sim_backend="physx_cpu",
+    env = gym.make(args.env, obs_mode="state", control_mode="pd_ee_delta_pos", sim_backend="physx_cpu",
                    num_envs=1, max_episode_steps=args.eval_steps)  # building the scene needs a GPU render device
     with h5py.File(args.demo, "r") as h5:
         for n in args.n_demos:
@@ -378,7 +389,7 @@ def main():
             out = os.path.join(args.results, run_id); os.makedirs(out, exist_ok=True)
             if traces:  # columns: tcp xyz, cube xyz, goal xyz, finger qpos (2), action (4)
                 np.savez_compressed(f"{out}/trace.npz", **{f"ep{k}": t for k, t in enumerate(traces)})
-            cfg = dict(vars(args), n_demos=n, run_id=run_id, env_id="PushCube-v1", horizon=H, n_keypoints=N_KP,
+            cfg = dict(vars(args), n_demos=n, run_id=run_id, env_id=args.env, horizon=H, n_keypoints=N_KP,
                        slurm_job=os.environ.get("SLURM_JOB_ID"))
             yaml.safe_dump(cfg, open(f"{out}/config.yaml", "w"))
             json.dump(dict(method=tag, n_demos=n, seed=args.seed, **m, **info, train_seconds=t1 - t0, eval_seconds=time.time() - t1),

@@ -172,7 +172,7 @@ def numbers(policy, recon30, labels, pick=None):
         steps = int(re.search(r"^steps: (\d+)", Path(cfgs[0]).read_text(), re.M).group(1))
         mac("PickDemos", n, "{:d}"); mac("PickSteps", steps, "{:d}"); mac("PickSeeds", len(pick[("robot", n)]), "{:d}")
         base = "robot" + (f"-steps{steps}" if steps != 1000 else "")
-        for k, m in (("Robot", "robot"), ("True", "gtB"), ("Shuffled", "gtB-shuffled"), ("NoiseTwo", "gtB-noise2cm"), ("NoiseEight", "gtB-noise8cm"),
+        for k, m in (("Robot", "robot"), ("True", "gtB"), ("Shuffled", "gtB-shuffled"), ("NoiseTwo", "gtB-noise2cm"), ("NoiseFour", "gtB-noise4cm"), ("NoiseEight", "gtB-noise8cm"),
                      ("NoiseThirtyTwo", "gtB-noise32cm"), ("ShrinkCube", "gtB-motion0.55cube"), ("ShrinkBoth", "gtB-motion0.55both")):
             m = m + (f"-steps{steps}" if steps != 1000 else "")
             if (m, n) in pick:
@@ -320,7 +320,7 @@ def pick_table(pick):
         st = stats(pick, m + suffix, n, base="robot" + suffix)
         return f"{name} & {pm(st)} & " + (gain(st) if m != "robot" else "-- & --") + r" \\"
     rows = [row(name, m) for name, m in (("Robot demonstrations only", "robot"), ("+ true 3D labels", "gtB"), ("+ shuffled labels", "gtB-shuffled"),
-            ("+ labels with 2\\,cm noise", "gtB-noise2cm"), ("+ labels with 8\\,cm noise", "gtB-noise8cm"), ("+ labels with 32\\,cm noise", "gtB-noise32cm"),
+            ("+ labels with 2\\,cm noise", "gtB-noise2cm"), ("+ labels with 4\\,cm noise", "gtB-noise4cm"), ("+ labels with 8\\,cm noise", "gtB-noise8cm"), ("+ labels with 32\\,cm noise", "gtB-noise32cm"),
             (r"+ labels, cube travel $\times 0.55$", "gtB-motion0.55cube"), (r"+ labels, cube and gripper travel $\times 0.55$", "gtB-motion0.55both"))
             if (m + suffix, n) in pick]
     cap = (f"Second task: PickCube, {n} robot demonstrations, ground-truth labels from 300 action-free demonstrations "

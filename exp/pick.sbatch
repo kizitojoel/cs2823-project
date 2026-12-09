@@ -2,6 +2,7 @@
 # Second task, PickCube-v1, true labels only (no video reconstruction), one training seed per job:
 #   sbatch exp/pick.sbatch <stamp> <seed> dev            choose demos / steps on VALIDATION episodes (env seeds 200000+)
 #   sbatch exp/pick.sbatch <stamp> <seed> main <N> <steps>   robot only, true labels, shuffled, noise, shrunken cube travel
+#   sbatch exp/pick.sbatch <stamp> <seed> cond <N> <steps> <args>   one more true-label condition
 #SBATCH --job-name=pick
 #SBATCH --partition=kempner_h100
 #SBATCH --account=kempner_undergrads
@@ -25,12 +26,15 @@ if [ "$MODE" = dev ]; then
     $RUN --cond robot
     $RUN --cond gt
   done
+elif [ "$MODE" = cond ]; then   # one extra true-label condition:  ... cond <N> <steps> <train_policy args>
+  N=$4; STEPS=$5; shift 5
+  $BASE --exp pick --n-demos $N --steps $STEPS --cond gt "$@"
 else
   RUN="$BASE --exp pick --n-demos $4 --steps $5"
   $RUN --cond robot
   $RUN --cond gt
   $RUN --cond gt --shuffle-labels
-  for NOISE in 2 8 32; do $RUN --cond gt --label-noise-cm $NOISE; done
+  for NOISE in 2 4 8 32; do $RUN --cond gt --label-noise-cm $NOISE; done
   $RUN --cond gt --label-motion-scale 0.55 --label-motion-target cube
   $RUN --cond gt --label-motion-scale 0.55 --label-motion-target both
   SWEEP="$BASE --exp pick --n-demos 10 50 --steps $5"     # fewer / more robot demos

@@ -293,13 +293,13 @@ def pseudo_table(policy):
     cell = lambda m: pm(stats(policy, m)) if (m, N_MAIN) in policy else "--"
     rows = [f"{name} & {cell(a)} & {cell(b)} & {cell(c)} \\\\" for name, a, b, c in (
         ("True", "gtB-v100", "gtB-pa-v100", "gtB-patraj-v100"),
-        ("Reconstructed, true depth", "reconB-rgbd-v100", "reconB-rgbd-pa-v100", "--"),
-        ("Reconstructed, RGB only", "reconB-rgb-v100", "reconB-rgb-pa-v100", "reconB-rgb-patraj-v100"))]
+        ("Recon., true depth", "reconB-rgbd-v100", "reconB-rgbd-pa-v100", "--"),
+        ("Recon., RGB only", "reconB-rgb-v100", "reconB-rgb-pa-v100", "reconB-rgb-patraj-v100"))]
     r2 = float(np.mean([m["idm_r2"] for m in policy[("gtB-pa-v100", N_MAIN)].values()]))
     cap = (f"Using the videos to train the action head directly. Pseudo-actions come from a linear inverse-dynamics model fitted on the {N_MAIN} robot "
            f"demonstrations (mean $R^2$ {r2:.2f}) and applied to the labelled gripper path. Success (\\%), mean $\\pm$ s.d.\\ over "
            f"{stats(policy, 'gtB-pa-v100')['n']} seeds; robot-only training reaches {pm(stats(policy, 'robot'))}.")
-    return table(cap, "tab:pseudo", "lccc", r"Gripper and cube paths & Trajectory head & Pseudo-actions & Both", rows)
+    return table(cap, "tab:pseudo", "lccc", r"Labels & Traj.\ head & Pseudo-act.\ & Both", rows)
 
 
 def steps_table(policy):

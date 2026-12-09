@@ -27,8 +27,10 @@ if [ "$MODE" = dev ]; then
     $RUN --cond gt
   done
 elif [ "$MODE" = cond ]; then   # one extra true-label condition:  ... cond <N> <steps> <train_policy args>
-  N=$4; STEPS=$5; shift 5
-  $BASE --exp pick --n-demos $N --steps $STEPS --cond gt "$@"
+  N=$4; STEPS=$5; shift 5       # <seed> may be a comma-separated list here: the seeds run one after another
+  for S in ${SEED//,/ }; do
+    python exp/train_policy.py --env PickCube-v1 --stamp $STAMP --seed $S --exp pick --n-demos $N --steps $STEPS --cond gt "$@"
+  done
 else
   RUN="$BASE --exp pick --n-demos $4 --steps $5"
   $RUN --cond robot

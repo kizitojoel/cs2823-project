@@ -22,6 +22,8 @@ Repairs of the RGB-only labels (--fix, mode rgb):
   simall : ORACLE. The similarity transform is fitted on all points over all frames against the truth: the best any
            single per-video scale/rotation/translation can do.
 Object-wise anchoring (--fix, mode rgb; calibrated camera pose, first-frame layout as before):
+  zscale : no similarity and no per-object correction: ONE depth scale for the whole reconstruction (median true/estimated
+           depth of all tracked points on frame 0), then the true camera pose. The layout error between the objects stays.
   objz   : no scene-wide similarity. Each object's tracked points keep the tracker's camera-frame coordinates and get
            their OWN depth scale (median true/estimated depth of that object's points on frame 0), then go to the world
            with the true camera pose. Estimated depth and estimated intrinsics are both still used.
@@ -170,10 +172,12 @@ def build_demo(ep_dir, tracks_ep, mode, min_points, fix="none", name=None):
                 v["P"] = v["P"].copy(); v["P"][:, v["obj"] == 1] *= np.median(z0[v["obj"] == 1]) / np.median(z0[v["obj"] == 0])
             sim_scale, Rs, ts = fit(v["P"][0], p_w0, with_scale=True)
         W = sim_scale * v["P"] @ Rs.T + ts
-        if fix in ("objz", "objk"):   # every object anchored on its own: one depth scale per object, true camera pose
+        if fix in ("objz", "objk", "zscale"):   # every object anchored on its own (zscale: one scale for all, no anchoring): one depth scale per object, true camera pose
             Pc = np.zeros_like(v["P"]); Kinv = np.linalg.inv(K); pc0 = (p_w0 - Einv[:3, 3]) @ Einv[:3, :3]   # true camera-frame points, frame 0
             for obj in (0, 1):
                 sel = v["obj"] == obj; r_o = float(np.median(pc0[sel, 2] / v["P"][0, sel, 2]))
+                if fix == "zscale":
+                    Pc[:, sel] = float(np.median(pc0[:, 2] / v["P"][0, :, 2])) * v["P"][:, sel]; continue
                 if fix == "objk":
                     Pc[:, sel] = (np.concatenate([v["uv"][:, sel], np.ones((T, sel.sum(), 1))], -1) @ Kinv.T) * (r_o * v["P"][:, sel, 2:3])
                 else:
@@ -222,7 +226,7 @@ def main():
     ap.add_argument("--data", default="data/recon_train"); ap.add_argument("--tracks", default="data/recon_train_tracks")
     ap.add_argument("--mode", choices=["rgbd", "rgb", "rgb_k"], default="rgbd")
     ap.add_argument("--tracks-name", default=None, help="track file stem to read instead of the mode (e.g. xdpro: tracks made with Depth Pro depth)")
-    ap.add_argument("--fix", choices=["none", "plane", "flat", "arm", "simall", "objz", "objk", "pnp", "pnpall", "planepnp", "gapsim"], default="none", help="repair of RGB-only labels (see top)")
+    ap.add_argument("--fix", choices=["none", "plane", "flat", "arm", "simall", "objz", "objk", "pnp", "pnpall", "planepnp", "gapsim", "zscale"], default="none", help="repair of RGB-only labels (see top)")
     ap.add_argument("--min-points", type=int, default=6, help="visible tracks per object needed for a frame to count as valid")
     ap.add_argument("--out", required=True, help="label file (.npz)"); ap.add_argument("--out-dir", default=None, help="results dir for metrics.json")
     args = ap.parse_args()

@@ -16,7 +16,7 @@ source exp/spatracker_env.sh
 export SPATRACK_REPO
 set +u
 module load Mambaforge/23.11.0-fasrc01
-source "$(conda info --base)/etc/profile.d/conda.sh"; conda activate "$SPATRACK_ENV"
+source "$(conda info --base)/etc/profile.d/conda.sh"; conda activate "${DEPTH_ENV:-$SPATRACK_ENV}"     # DEPTH_ENV=depthx for the Hugging Face models (dav2, dpro)
 set -u
 echo "host: $(hostname)  job: $SLURM_JOB_ID  args: $*"
 nvidia-smi --query-gpu=name --format=csv,noheader

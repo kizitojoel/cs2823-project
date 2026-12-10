@@ -220,6 +220,10 @@ def numbers(policy, recon30, labels, pick=None):
             mac(f"MechTravel{tag}", var(c, "cube", v, "along"), "{:.2f}"); mac(f"MechGripTravel{tag}", var(mech["grip"], "grip", v, "along"), "{:.2f}")
             mac(f"MechSide{tag}", var(c, "cube", v, "lat_gain"), "{:.2f}"); mac(f"MechRay{tag}", var(c, "cube", v, "ray_gain"), "{:.2f}")
         mac("MechErrZscale", var(c, "cube", "zscale", "err0_cm")); mac("MechDepthResponse", np.median([r["cube"]["depth_response"] for r in c if r["cube"].get("depth_response")]), "{:.2f}")
+    L = video_label_sets(policy)
+    if len(L) >= 6:   # across video-derived label sets: what predicts success?
+        e, t, sc = (np.array(x) for x in zip(*[(a, b, st["mean"]) for _, a, b, st in L]))
+        mac("PredNumSets", len(L), "{:d}"); mac("PredCorrErr", np.corrcoef(e, sc)[0, 1], "{:.2f}"); mac("PredCorrTravel", np.corrcoef(np.abs(1 - t), sc)[0, 1], "{:.2f}")
     dm = latest("diagnose-depthmaps_*")
     if dm:
         for model, tag in (("front", "Front"), ("dav2", "Dav"), ("dpro", "Dpro")):
@@ -479,6 +483,38 @@ def mechanism_figure(policy):
     fig.tight_layout(pad=0.4, w_pad=1.2); fig.savefig(FIGS / "mechanism.pdf"); plt.close(fig)
 
 
+def video_label_sets(policy):
+    """(name, object error cm, travel, success stats) for every label set built from video that has all seeds."""
+    D = diagnosis(); n = stats(policy, "robot")["n"]; out = []
+    for lab in sorted(D):
+        m = f"reconB-{lab}-v100"
+        if (m, N_MAIN) in policy and len(policy[(m, N_MAIN)]) == n:
+            out.append((lab, D[lab]["err_cm"]["p50"], D[lab]["travel_ratio"]["p50"], stats(policy, m)))
+    return out
+
+
+def predictor_figure(policy):
+    """Success of every video-derived label set against its object position error and against its travel."""
+    L = video_label_sets(policy)
+    if len(L) < 6:
+        return
+    plt = setup_mpl(); fig, axes = plt.subplots(1, 2, figsize=(6.9, 2.3), sharey=True); rb, gt = stats(policy, "robot"), stats(policy, "gtB-v100")
+    err, trav, suc, sem = (np.array(x) for x in zip(*[(e, t, st["mean"], st["sem"]) for _, e, t, st in L]))
+    col = [GREEN if lab == "rgbd" else ORANGE if lab == "rgb" else BLUE for lab, *_ in L]
+    for ax, x, xl in ((axes[0], err, "object position error (cm)"), (axes[1], trav, "object travel, label / true")):
+        for s0, c, ls in ((rb, GREY, "--"), (gt, GREY, ":")):
+            ax.axhline(s0["mean"], color=c, lw=0.8, ls=ls)
+        for xi, yi, si, ci in zip(x, suc, sem, col):
+            ax.errorbar([xi], [yi], yerr=[si], color=ci, marker="o", ms=4, lw=1, capsize=2)
+        ax.set_xlabel(xl)
+    axes[0].set_xscale("log"); axes[0].set_xticks([0.1, 0.3, 1, 3, 10, 20]); axes[0].set_xticklabels(["0.1", "0.3", "1", "3", "10", "20"]); axes[0].minorticks_off()
+    axes[0].set_ylabel("success rate (%)"); axes[1].axvline(1, color=GREY, lw=0.6, ls="--")
+    axes[0].text(0.09, rb["mean"] + 0.8, "robot demos only", fontsize=6.5, color=GREY); axes[0].text(0.09, gt["mean"] + 0.8, "true labels", fontsize=6.5, color=GREY)
+    axes[1].plot([], [], "o", ms=4, color=ORANGE, label="RGB only, standard alignment"); axes[1].plot([], [], "o", ms=4, color=BLUE, label="RGB only, other alignments")
+    axes[1].plot([], [], "o", ms=4, color=GREEN, label="true depth"); axes[1].legend(loc="lower right", fontsize=6.5)
+    fig.tight_layout(pad=0.4); fig.savefig(FIGS / "predictor.pdf"); plt.close(fig)
+
+
 def schematic_figure():
     """Side-view sketch of the mechanism: a gripper placed too near, and what one similarity transform does about it."""
     plt = setup_mpl(); fig, axes = plt.subplots(1, 2, figsize=(6.9, 1.75))
@@ -674,7 +710,7 @@ def main():
         (TABLES / "depth.tex").write_text(depth_table())
     if ("reconB-rgb-v100", N_MAIN) in pick and labels["__pick__"]:
         (TABLES / "pickrecon.tex").write_text(pickrecon_table(pick, labels["__pick__"]))
-    dose_figure(policy); mechanism_figure(policy); schematic_figure()
+    dose_figure(policy); mechanism_figure(policy); schematic_figure(); predictor_figure(policy)
     if ("gtB-pa-v100", N_MAIN) in policy:
         (TABLES / "pseudo.tex").write_text(pseudo_table(policy))
     if ("robot" + LONG, N_MAIN) in policy:

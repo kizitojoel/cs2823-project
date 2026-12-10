@@ -91,7 +91,7 @@ def mechanism():
 
 DOSE = [0.3, 0.42, 0.55, 0.68, 0.85, 1.0, 1.2, 1.5]      # travel scale applied to true labels
 DOSE_TAG = ["Thirty", "FortyTwo", "FiftyFive", "SixtyEight", "EightyFive", "One", "OneTwenty", "OneFifty"]
-ANCHORS = [("gapsim", "Gapsim"), ("objz", "Objz"), ("objk", "Objk"), ("pnp", "Pnp"), ("pnpall", "Pnpall"), ("planepnp", "Planepnp")]
+ANCHORS = [("zscale", "Zscale"), ("gapsim", "Gapsim"), ("objz", "Objz"), ("objk", "Objk"), ("pnp", "Pnp"), ("pnpall", "Pnpall"), ("planepnp", "Planepnp")]
 
 
 def dose_method(s, target):
@@ -228,6 +228,7 @@ def numbers(policy, recon30, labels, pick=None):
                 for k, kt in (("hand_vs_cube", "HandCube"), ("cube_vs_table", "CubeTable"), ("hand_vs_table", "HandTable"), ("hand_global", "HandGlobal"),
                               ("cube_global", "CubeGlobal"), ("hand_affine", "HandAffine"), ("cube_affine", "CubeAffine")):
                     mac(f"Depth{tag}{kt}", sm[k]["p50"], "{:.1f}")
+                mac(f"Depth{tag}First", sm["hand_vs_cube_first"]["p50"], "{:+.0f}"); mac(f"Depth{tag}AbsCubeTable", sm["abs_cube_vs_table"]["p50"], "{:.0f}")
                 mac(f"Depth{tag}AbsHandCube", sm["abs_hand_vs_cube"]["p50"], "{:.1f}"); mac(f"Depth{tag}HandLow", sm["hand_vs_table_low"], "{:.1f}")
                 mac(f"Depth{tag}HandHigh", sm["hand_vs_table_high"], "{:.1f}"); mac(f"Depth{tag}HeightLow", sm["height_low_cm"]); mac(f"Depth{tag}HeightHigh", sm["height_high_cm"])
                 if sm["focal_ratio"].get("n"):
@@ -369,6 +370,7 @@ def anchor_table(policy, labels):
     have = lambda fix: (f"reconB-rgb{fix}-v100", N_MAIN) in policy and "rgb" + fix in D
     rows = [row("One similarity for the scene (standard)", "L", "rgb", "reconB-rgb-v100")]
     rows += [row(name, needs, "rgb" + fix, f"reconB-rgb{fix}-v100") for fix, name, needs in (
+        ("zscale", "One depth scale, no similarity", "L, P"),
         ("gapsim", "One similarity, gripper--object depth corrected", "L"),
         ("objz", "Each object anchored on its own", "L, P"),
         ("objk", "Each object anchored, true intrinsics", "L, P, K"),
@@ -388,15 +390,16 @@ def anchor_table(policy, labels):
 def depth_table():
     """Where each monocular depth model puts the object and the gripper, with scale fixed on the table (cm)."""
     dm = latest("diagnose-depthmaps_*"); rows = []
-    for model, name in (("front", "SpatialTrackerV2 front end"), ("dav2", "Depth Anything V2 (metric)"), ("dpro", "Depth Pro")):
+    for model, name in (("front", "SpatialTrackerV2 front end"), ("dav2", "Depth Anything V2"), ("dpro", "Depth Pro")):
         if model in dm["models"]:
-            sm = dm["models"][model]["summary"]; q = lambda k: f"${sm[k]['p50']:+.1f}$"
-            rows.append(f"{name} & {q('cube_vs_table')} & {q('hand_vs_table')} & {q('hand_vs_cube')} & " + (f"{sm['focal_ratio']['p50']:.2f}" if sm["focal_ratio"].get("n") else "--") + r" \\")
-    n = next(iter(dm["models"].values()))["n_videos"]
-    cap = (f"Depth maps of three monocular models on the {n} training videos, compared with true depth. Depth error (cm, median over videos; negative = too near the camera) "
-           "of the object and of the gripper when the model's scale is fixed on the table next to the object, and of the gripper when it is fixed on the object. "
-           "Focal: estimated over true focal length, for models that estimate one.")
-    return table(cap, "tab:depth", "lcccc", r"Depth model & Object & Gripper & Grip.\ vs obj. & Focal", rows)
+            sm = dm["models"][model]["summary"]
+            rows.append(f"{name} & ${sm['cube_vs_table']['p50']:+.1f}$ & ${sm['hand_vs_table_low']:+.1f}$ & ${sm['hand_vs_table_high']:+.1f}$ & "
+                        + (f"{sm['focal_ratio']['p50']:.2f}" if sm["focal_ratio"].get("n") else "--") + r" \\")
+    one = next(iter(dm["models"].values())); sm = one["summary"]
+    cap = (f"Depth maps of three monocular models on the {one['n_videos']} training videos, against true depth. Error in depth (cm; negative = too near the camera) "
+           f"when the model's scale is fixed, frame by frame, on the table next to the object: for the object, and for the gripper in the quarter of frames where it is lowest "
+           f"(about {sm['height_low_cm']:.0f}\\,cm above the table) and highest (about {sm['height_high_cm']:.0f}\\,cm). Focal: estimated over true focal length.")
+    return table(cap, "tab:depth", "lcccc", r"Depth model & Object & Grip., low & Grip., high & Focal", rows)
 
 
 def pickrecon_table(pick, labels_pick):
@@ -474,6 +477,38 @@ def mechanism_figure(policy):
     ax.axvline(1, color=GREY, lw=0.8, ls="--"); ax.set_yticklabels([n for _, n, _ in names], fontsize=6.5); ax.set_xlabel("object travel, label / true"); ax.set_xlim(0.2, 1.9)
     ax.set_title("(c) other alignments", fontsize=7.5, pad=3, loc="left")
     fig.tight_layout(pad=0.4, w_pad=1.2); fig.savefig(FIGS / "mechanism.pdf"); plt.close(fig)
+
+
+def schematic_figure():
+    """Side-view sketch of the mechanism: a gripper placed too near, and what one similarity transform does about it."""
+    plt = setup_mpl(); fig, axes = plt.subplots(1, 2, figsize=(6.9, 1.75))
+    C = np.array([0.30, 0.43]); O = np.array([0.85, 0.02]); G = np.array([0.72, 0.20]); d = np.array([0.16, 0.0])
+    Gr = C + 0.69 * (G - C)                                   # the reconstruction puts the gripper nearer, along its ray
+    a, b = G - O, Gr - O; sc = np.linalg.norm(a) / np.linalg.norm(b); th = np.arctan2(a[1], a[0]) - np.arctan2(b[1], b[0])
+    R = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]]); T = lambda p: O + sc * R @ (p - O)   # similarity fixing O, sending Gr to G
+    arrow = lambda ax, p, q, c, lw=1.0: ax.annotate("", xy=q, xytext=p, arrowprops=dict(arrowstyle="-|>", color=c, lw=lw, shrinkA=0, shrinkB=0, mutation_scale=7))
+    def scene(ax):
+        ax.plot([0.50, 1.22], [0, 0], color="k", lw=1.2); ax.text(0.50, -0.012, "table", fontsize=6.5, ha="left", va="top")
+        ax.plot(*C, marker=(3, 0, -35), ms=8, color="k"); ax.text(C[0] + 0.025, C[1], "camera", fontsize=6.5, va="center")
+        ax.add_patch(plt.Rectangle(O - 0.02, 0.04, 0.04, fc=ORANGE, ec="k", lw=0.5))
+        ax.set_xlim(0.26, 1.32); ax.set_ylim(-0.05, 0.47); ax.set_aspect("equal"); ax.axis("off")
+    ax = axes[0]; scene(ax)
+    for p in (O, G):
+        ax.plot([C[0], p[0]], [C[1], p[1]], color=GREY, lw=0.5, ls=":")
+    ax.text(O[0], O[1] - 0.03, "object", fontsize=6.5, color=ORANGE, ha="center", va="top")
+    ax.plot(*G, "s", ms=6, color=BLUE); ax.text(G[0] + 0.025, G[1] + 0.005, "gripper, true", fontsize=6.5, color=BLUE, va="center")
+    ax.plot(*Gr, "s", ms=6, mfc="none", mec=BLUE, mew=1); ax.text(Gr[0] + 0.02, Gr[1] + 0.035, "gripper, as reconstructed", fontsize=6.5, color=BLUE, va="center")
+    arrow(ax, G + 0.03 * (Gr - G) / np.linalg.norm(Gr - G), Gr - 0.03 * (Gr - G) / np.linalg.norm(Gr - G), BLUE, 0.8)
+    arrow(ax, O + [0.03, 0.02], O + [0.03, 0.02] + d, "k"); ax.text(O[0] + 0.21, O[1] + 0.02, "true push", fontsize=6.5, va="center")
+    ax.set_title("(a) reconstruction, with its scale fixed on the object", fontsize=7.5, pad=2, loc="left")
+    ax = axes[1]; scene(ax)
+    ax.plot(*G, "s", ms=6, color=BLUE); ax.plot(*T(Gr), "s", ms=9, mfc="none", mec=BLUE, mew=1)
+    arrow(ax, O + [0.03, 0.06], O + [0.03, 0.06] + d, "k"); ax.text(O[0] + 0.21, O[1] + 0.06, "true push", fontsize=6.5, va="center")
+    e = T(O + d) - O; arrow(ax, O + [0.03, 0.005], O + [0.03, 0.005] + e, ORANGE, 1.4)
+    ax.text(O[0] + 0.21, O[1] - 0.005, "push in the labels", fontsize=6.5, color=ORANGE, va="center")
+    ax.text(G[0] + 0.03, G[1] + 0.005, f"gripper: on its true position\n(scene scaled by {sc:.2f}, rotated {abs(np.degrees(th)):.0f}$^\\circ$)", fontsize=6.5, color=BLUE, va="center")
+    ax.set_title("(b) after the standard alignment", fontsize=7.5, pad=2, loc="left")
+    fig.subplots_adjust(left=0.01, right=0.99, bottom=0.02, top=0.9, wspace=0.04); fig.savefig(FIGS / "schematic.pdf"); plt.close(fig)
 
 
 def pseudo_table(policy):
@@ -639,7 +674,7 @@ def main():
         (TABLES / "depth.tex").write_text(depth_table())
     if ("reconB-rgb-v100", N_MAIN) in pick and labels["__pick__"]:
         (TABLES / "pickrecon.tex").write_text(pickrecon_table(pick, labels["__pick__"]))
-    dose_figure(policy); mechanism_figure(policy)
+    dose_figure(policy); mechanism_figure(policy); schematic_figure()
     if ("gtB-pa-v100", N_MAIN) in policy:
         (TABLES / "pseudo.tex").write_text(pseudo_table(policy))
     if ("robot" + LONG, N_MAIN) in policy:

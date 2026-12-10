@@ -15,3 +15,5 @@
 `lou2024robogs` — Robo-GS: binds Gaussians to robot-arm meshes with physics params to build sim-ready digital twins from video — related work only (real-to-sim route to robot data; contrast with our label-extraction route); possible future extractor via render-and-compare — [rel-recon][rel-aug]  arXiv:2408.14873
 `kerbl20233dgs` — 3D Gaussian Splatting: original representation + real-time differentiable rasterizer — background cite, only needed alongside Robo-GS — [rel-3drep]  arXiv:2308.04079
 `reizenstein2021co3d` — CO3D / uCO3D: object-centric videos with camera poses + 3D annotations; static objects, no manipulation — not used; at most a note on what reconstruction models train on — [rel-recon]
+`yang2024depthanythingv2` — Depth Anything V2 (NeurIPS 2024): single-image depth; metric indoor checkpoint compared in the depth-map analysis — [exp-mechanism]  arXiv:2406.09414
+`bochkovskii2025depthpro` — Depth Pro (ICLR 2025): single-image metric depth with focal estimate; compared in the depth-map analysis — [exp-mechanism]  arXiv:2410.02073

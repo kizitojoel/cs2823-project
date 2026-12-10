@@ -1,4 +1,4 @@
-"""Render action-free RGB videos of PushCube-v1 demos from random external cameras, with ground truth.
+"""Render action-free RGB videos of PushCube-v1 or PickCube-v1 demos (--env) from random external cameras, with ground truth.
 
 Replays recorded simulator states (no actions needed), so every frame matches the demo exactly.
 Run inside a GPU job (needs the GPU renderer), e.g.  sbatch exp/render_videos.sbatch --n-episodes 10 --n-cams 3
@@ -24,6 +24,7 @@ import imageio.v2 as imageio
 import numpy as np
 import torch
 
+from mani_skill.envs.tasks.tabletop.pick_cube import PickCubeEnv
 from mani_skill.envs.tasks.tabletop.push_cube import PushCubeEnv
 from mani_skill.sensors.camera import CameraConfig
 from mani_skill.trajectory import utils as trajectory_utils
@@ -65,22 +66,26 @@ states.npz "actions" holds the T demo actions (pd_ee_delta_pos: dx, dy, dz, grip
 """
 
 
-@register_env("PushCubeMultiCam-v1", max_episode_steps=1000)
-class PushCubeMultiCamEnv(PushCubeEnv):
-    """PushCube-v1 with a caller-supplied list of static external cameras."""
+def multicam(base):
+    """The task with a caller-supplied list of static external cameras."""
+    class MultiCam(base):
+        def __init__(self, *args, cam_eyes=None, cam_targets=None, cam_width=512, cam_height=512, cam_fov=1.0, **kwargs):
+            self._cam_eyes, self._cam_targets = cam_eyes, cam_targets
+            self._cam_wh, self._cam_fov = (cam_width, cam_height), cam_fov
+            super().__init__(*args, **kwargs)
 
-    def __init__(self, *args, cam_eyes=None, cam_targets=None, cam_width=512, cam_height=512, cam_fov=1.0, **kwargs):
-        self._cam_eyes, self._cam_targets = cam_eyes, cam_targets
-        self._cam_wh, self._cam_fov = (cam_width, cam_height), cam_fov
-        super().__init__(*args, **kwargs)
+        @property
+        def _default_sensor_configs(self):
+            return [
+                CameraConfig(f"cam_{i}", pose=sapien_utils.look_at(eye=list(eye), target=list(tgt)),
+                             width=self._cam_wh[0], height=self._cam_wh[1], fov=self._cam_fov, near=0.01, far=100)
+                for i, (eye, tgt) in enumerate(zip(self._cam_eyes, self._cam_targets))
+            ]
+    return MultiCam
 
-    @property
-    def _default_sensor_configs(self):
-        return [
-            CameraConfig(f"cam_{i}", pose=sapien_utils.look_at(eye=list(eye), target=list(tgt)),
-                         width=self._cam_wh[0], height=self._cam_wh[1], fov=self._cam_fov, near=0.01, far=100)
-            for i, (eye, tgt) in enumerate(zip(self._cam_eyes, self._cam_targets))
-        ]
+
+register_env("PushCubeMultiCam-v1", max_episode_steps=1000)(multicam(PushCubeEnv))
+register_env("PickCubeMultiCam-v1", max_episode_steps=1000)(multicam(PickCubeEnv))
 
 
 def sample_cameras(rng, n):
@@ -107,15 +112,17 @@ def npy(x):
     return x.detach().cpu().numpy()
 
 
-def render_episode(traj, ep_meta, out_dir, n_cams, cam_seed, size, fps):
+def render_episode(traj, ep_meta, out_dir, n_cams, cam_seed, size, fps, env_id="PushCube-v1"):
     rng = np.random.default_rng(cam_seed)
     eyes, targets = sample_cameras(rng, n_cams)
-    env = gym.make("PushCubeMultiCam-v1", obs_mode="rgb+depth+segmentation", control_mode="pd_ee_delta_pos",
+    env = gym.make(env_id.replace("-v1", "MultiCam-v1"), obs_mode="rgb+depth+segmentation", control_mode="pd_ee_delta_pos",
                    sim_backend="physx_cpu", num_envs=1, cam_eyes=eyes, cam_targets=targets,
                    cam_width=size, cam_height=size)
     env.reset(seed=ep_meta["episode_seed"])
     base = env.unwrapped
-    cube_id = int(base.obj._objs[0].per_scene_id)
+    cube = base.obj if hasattr(base, "obj") else base.cube                  # PushCube calls it obj, PickCube cube
+    goal = base.goal_region if hasattr(base, "goal_region") else base.goal_site
+    cube_id = int(cube._objs[0].per_scene_id)
     seg_ids = {int(k): v.name for k, v in base.segmentation_id_map.items()}
 
     states = trajectory_utils.dict_to_list_of_dicts(traj["env_states"])
@@ -133,11 +140,11 @@ def render_episode(traj, ep_meta, out_dir, n_cams, cam_seed, size, fps):
             rgb[c].append(npy(d["rgb"])[0])
             depth[c].append(npy(d["depth"])[0, ..., 0].astype(np.float32) / 1000.0)  # int16 mm -> m
             seg[c].append(npy(d["segmentation"])[0, ..., 0])
-        cube_pose.append(npy(base.obj.pose.raw_pose)[0])
+        cube_pose.append(npy(cube.pose.raw_pose)[0])
         tcp_pose.append(npy(base.agent.tcp.pose.raw_pose)[0])
         q = npy(base.agent.robot.get_qpos())[0]
         robot_qpos.append(q); grip_qpos.append(q[-2:])
-    goal_pos = npy(base.goal_region.pose.p)[0]
+    goal_pos = npy(goal.pose.p)[0]
     env.close()
 
     cube_pose, tcp_pose = np.stack(cube_pose), np.stack(tcp_pose)
@@ -195,15 +202,15 @@ def render_episode(traj, ep_meta, out_dir, n_cams, cam_seed, size, fps):
         print(f"  {c}: {sanity[c]}", flush=True)
 
     with open(f"{out_dir}/meta.json", "w") as f:
-        json.dump(dict(env_id="PushCube-v1", episode_id=ep_meta["episode_id"], episode_seed=ep_meta["episode_seed"],
+        json.dump(dict(env_id=env_id, episode_id=ep_meta["episode_id"], episode_seed=ep_meta["episode_seed"],
                        n_frames=len(states), fps=fps, image_size=size, cube_half_size=0.02, cam_seed=cam_seed,
                        cube_segmentation_id=cube_id, segmentation_ids=seg_ids, sanity=sanity), f, indent=1)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    demo_dir = os.path.expanduser("~/.maniskill/demos/PushCube-v1/motionplanning")
-    ap.add_argument("--demo", default=f"{demo_dir}/trajectory.state.pd_ee_delta_pos.physx_cpu.h5")
+    ap.add_argument("--env", choices=["PushCube-v1", "PickCube-v1"], default="PushCube-v1")
+    ap.add_argument("--demo", default=None, help="demo file (default: the task's converted motion-planning demos)")
     ap.add_argument("--out", default="data/recon_check")
     ap.add_argument("--n-episodes", type=int, default=10)
     ap.add_argument("--start", type=int, default=0)
@@ -212,6 +219,7 @@ def main():
     ap.add_argument("--fps", type=int, default=20)
     ap.add_argument("--seed", type=int, default=0, help="base seed for camera sampling")
     args = ap.parse_args()
+    args.demo = args.demo or os.path.expanduser(f"~/.maniskill/demos/{args.env}/motionplanning/trajectory.state.pd_ee_delta_pos.physx_cpu.h5")
 
     with open(args.demo.replace(".h5", ".json")) as f:
         episodes = json.load(f)["episodes"]
@@ -223,7 +231,7 @@ def main():
             eid = ep["episode_id"]
             print(f"episode {eid} (seed {ep['episode_seed']}, {ep['elapsed_steps']} steps)", flush=True)
             render_episode(h5[f"traj_{eid}"], ep, f"{args.out}/ep_{eid:03d}", args.n_cams,
-                           cam_seed=args.seed * 100000 + eid, size=args.size, fps=args.fps)
+                           cam_seed=args.seed * 100000 + eid, size=args.size, fps=args.fps, env_id=args.env)
     print(f"done -> {os.path.abspath(args.out)}")
 
 

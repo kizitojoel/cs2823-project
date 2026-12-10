@@ -30,11 +30,13 @@ def onset(along, total, frac=0.1):
     return int(hit[0]) if len(hit) else len(along)
 
 
-def one_demo(c, p, ch, ph, valid):
-    """c, p: true cube / gripper-tip positions (T,3); ch, ph: labels; valid: (T,) bool."""
-    T = len(c); d_true = c[-1] - c[0]; total = float(np.linalg.norm(d_true[:2]))
-    u = np.array([d_true[0], d_true[1], 0.0]) / total          # push direction (horizontal)
-    s = np.array([-u[1], u[0], 0.0]); z = np.array([0, 0, 1.0])   # sideways, up
+def one_demo(c, p, ch, ph, valid, full3d=False):
+    """c, p: true cube / gripper-tip positions (T,3); ch, ph: labels; valid: (T,) bool.
+    full3d: the object's travel direction is its full 3D displacement (lifting tasks), not the horizontal one."""
+    T = len(c); d_true = c[-1] - c[0]; h = np.array([d_true[0], d_true[1], 0.0])
+    total = float(np.linalg.norm(d_true if full3d else h)); u = (d_true if full3d else h) / total   # travel direction
+    hn = h / max(float(np.linalg.norm(h)), 1e-9)
+    s = np.array([-hn[1], hn[0], 0.0]); z = np.array([0, 0, 1.0])   # sideways, up
     last = np.nonzero(valid)[0][-1]
     e = ch - c                                                  # position error per frame
     dh, dt = ch - ch[0], c - c[0]                               # displacement from the first frame: label, true
@@ -49,7 +51,7 @@ def one_demo(c, p, ch, ph, valid):
     true_last = float(dt[last] @ u)
     out.update(travel_ratio=float(dh[last] @ u) / true_last if true_last > 0.01 else np.nan,
                travel_ratio_norm=float(np.linalg.norm(dh[last])) / float(np.linalg.norm(dt[last])) if true_last > 0.01 else np.nan,
-               side_drift_cm=100 * float(dh[last] @ s), up_drift_cm=100 * float(dh[last] @ z),
+               side_drift_cm=100 * float((dh[last] - dt[last]) @ s), up_drift_cm=100 * float((dh[last] - dt[last]) @ z),
                direction_err_deg=float(np.degrees(np.arctan2(abs(dh[last] @ s), dh[last] @ u))),
                onset_true=onset(dt @ u, total), onset_label=onset(dh @ u, total))
     # motion before the true push starts (cube should be still): label "phantom" motion
@@ -81,12 +83,14 @@ def one_demo(c, p, ch, ph, valid):
 
 def main():
     ap = argparse.ArgumentParser()
-    demo_dir = os.path.expanduser("~/.maniskill/demos/PushCube-v1/motionplanning")
-    ap.add_argument("--demo", default=f"{demo_dir}/trajectory.state.pd_ee_delta_pos.physx_cpu.h5")
+    ap.add_argument("--env", choices=["PushCube-v1", "PickCube-v1"], default="PushCube-v1")
+    ap.add_argument("--demo", default=None)
     ap.add_argument("--labels", nargs="+", required=True, help="name=path.npz pairs")
     ap.add_argument("--results", default="results"); ap.add_argument("--stamp", default=time.strftime("%Y%m%d-%H%M"))
     args = ap.parse_args()
-    run_id = f"diagnose-labels_{args.stamp}"; out_dir = os.path.join(args.results, run_id); os.makedirs(out_dir, exist_ok=True)
+    args.demo = args.demo or os.path.expanduser(f"~/.maniskill/demos/{args.env}/motionplanning/trajectory.state.pd_ee_delta_pos.physx_cpu.h5")
+    cube_sl, tcp_sl = (slice(28, 31), slice(18, 21)) if args.env == "PushCube-v1" else (slice(29, 32), slice(19, 22))   # state layout, see train_policy.py
+    run_id = f"diagnose-labels{'' if args.env == 'PushCube-v1' else '-pick'}_{args.stamp}"; out_dir = os.path.join(args.results, run_id); os.makedirs(out_dir, exist_ok=True)
     metrics = dict(method="label diagnosis", horizon=H, sets={})
     scalar = lambda rows, k: np.array([r[k] for r in rows], float)
     with h5py.File(args.demo, "r") as h5:
@@ -94,8 +98,8 @@ def main():
             name, path = spec.split("="); L = np.load(path); rows = {}
             for key in sorted(k for k in L.files if k.startswith("cube_")):
                 i = int(key.split("_")[1]); obs = h5[f"traj_{i}/obs"][:].astype(np.float64)
-                rows[i] = one_demo(obs[:, 28:31], obs[:, 18:21], L[key][:, :3].astype(np.float64), L[f"tcp_{i}"][:, :3].astype(np.float64),
-                                   L[f"valid_{i}"].astype(bool))
+                rows[i] = one_demo(obs[:, cube_sl], obs[:, tcp_sl], L[key][:, :3].astype(np.float64), L[f"tcp_{i}"][:, :3].astype(np.float64),
+                                   L[f"valid_{i}"].astype(bool), full3d=args.env != "PushCube-v1")
             R = list(rows.values()); keys = [k for k in R[0] if k != "err_by_quarter_cm"]
             summary = {k: pct(scalar(R, k)[np.isfinite(scalar(R, k))]) for k in keys}
             tr = scalar(R, "travel_ratio"); tr = tr[np.isfinite(tr)]

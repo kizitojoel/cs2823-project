@@ -62,10 +62,36 @@ REPAIRS = [("plane", "Plane", "cube from 2D tracks on the table plane"), ("flat"
 
 
 def diagnosis():
-    """Summary per label set from the latest exp/diagnose_labels.py run that covers the repaired sets (or the latest run)."""
-    runs = [json.loads(Path(f).read_text())["sets"] for f in sorted(glob.glob(str(RESULTS / "diagnose-labels_*" / "metrics.json")))]
-    full = [r for r in runs if "rgbplane" in r]
-    return {k: v["summary"] for k, v in (full or runs)[-1].items()} if runs else {}
+    """Summary per label set from all exp/diagnose_labels.py runs (later runs override earlier ones)."""
+    out = {}
+    for f in sorted(glob.glob(str(RESULTS / "diagnose-labels_*" / "metrics.json"))):
+        out.update({k: v["summary"] for k, v in json.loads(Path(f).read_text())["sets"].items()})
+    return out
+
+
+def latest(pattern):
+    f = sorted(glob.glob(str(RESULTS / pattern / "metrics.json")))
+    return json.loads(Path(f[-1]).read_text()) if f else None
+
+
+def mechanism():
+    """Per-video rows of exp/diagnose_depth.py for the selected training views with a fully visible, moving cube."""
+    M = latest("diagnose-depth_*"); L = sorted(glob.glob(str(RESULTS / "labels-rgb_*" / "metrics.json")))
+    if M is None or "gap_err_cm" not in next(iter(M["sets"]["train/rgb"]["per_video"].values())):
+        return None
+    chosen = {int(k): v["camera"] for k, v in json.loads(Path(L[-1]).read_text())["per_demo"].items()}
+    ok = lambda r, o: "sim0" in r.get(o, {}) and r[o]["true_cm"] > 3 and r[o]["visible_frac"] >= 0.9
+    sel = [r for r in M["sets"]["train/rgb"]["per_video"].values() if chosen.get(r["eid"]) == r["cam"]]
+    return dict(cube=[r for r in sel if ok(r, "cube")], grip=[r for r in sel if ok(r, "grip")], all=sel)
+
+
+DOSE = [0.3, 0.42, 0.55, 0.68, 0.85, 1.0, 1.2, 1.5]      # travel scale applied to true labels
+DOSE_TAG = ["Thirty", "FortyTwo", "FiftyFive", "SixtyEight", "EightyFive", "One", "OneTwenty", "OneFifty"]
+ANCHORS = [("gapsim", "Gapsim"), ("objz", "Objz"), ("objk", "Objk"), ("pnp", "Pnp"), ("pnpall", "Pnpall"), ("planepnp", "Planepnp")]
+
+
+def dose_method(s, target):
+    return "gtB-v100" if s == 1.0 else f"gtB-motion{s:g}{target}-v100"
 
 
 HYBRIDS = ["Rot", "Tcp", "Cubepos", "RotTcp", "RotCubepos", "TcpCubepos", "RotTcpCubepos"]   # components replaced by true values
@@ -90,6 +116,7 @@ def numbers(policy, recon30, labels, pick=None):
              "DiagVideo": "gtB-diagrgb-v100", "PseudoTrue": "gtB-pa-v100", "PseudoTrueBoth": "gtB-patraj-v100",
              "PseudoDepth": "reconB-rgbd-pa-v100", "PseudoRgb": "reconB-rgb-pa-v100", "PseudoRgbBoth": "reconB-rgb-patraj-v100",
              **{"Repair" + tag: f"reconB-rgb{fix}-v100" for fix, tag, _ in REPAIRS},
+             **{"Repair" + tag: f"reconB-rgb{fix}-v100" for fix, tag in ANCHORS},
              "BiasOne": "gtB-bias1cm", "BiasTwo": "gtB-bias2cm", "BiasFour": "gtB-bias4cm", "BiasEight": "gtB-bias8cm"}
     S = {k: stats(policy, m) for k, m in conds.items() if (m, N_MAIN) in policy}
     for k, s in S.items():
@@ -161,6 +188,46 @@ def numbers(policy, recon30, labels, pick=None):
             mac(f"Repair{tag}Err", d["err_cm"]["p50"], "{:.1f}")
         if "Repair" + tag in S:
             mac(f"GainSemRepair{tag}", S["Repair" + tag]["gain_sem"])
+    for fix, tag in ANCHORS:      # anchoring variants of the RGB-only labels
+        if "rgb" + fix in D:
+            d = D["rgb" + fix]
+            mac(f"Repair{tag}Travel", d["travel_ratio"]["p50"], "{:.2f}"); mac(f"Repair{tag}Lift", d["up_drift_cm"]["p50"], "{:.1f}")
+            mac(f"Repair{tag}Err", d["err_cm"]["p50"], "{:.1f}"); mac(f"Repair{tag}Hand", d["tcp_err_cm"]["p50"], "{:.1f}")
+        if "Repair" + tag in S:
+            mac(f"GainSemRepair{tag}", S["Repair" + tag]["gain_sem"]); mac(f"BetterRepair{tag}", S["Repair" + tag]["better"], "{:d}")
+    for sc, tag in zip(DOSE, DOSE_TAG):   # dose-response on true labels
+        for target, tt in (("cube", "Cube"), ("both", "Both")):
+            if (dose_method(sc, target), N_MAIN) in policy:
+                st = stats(policy, dose_method(sc, target)); mac(f"SuccDose{tt}{tag}", st["mean"]); mac(f"GainDose{tt}{tag}", st["gain"])
+    mech = mechanism()
+    if mech:
+        c = mech["cube"]; col = lambda k: np.array([r[k] for r in c]); var = lambda R, o, v, k: float(np.median([r[o][v][k] for r in R if v in r[o] and r[o][v][k] is not None]))
+        gap = col("gap_err_cm"); tr = np.array([r["cube"]["sim0"]["along"] for r in c]); sr = col("scale_ratio")
+        mac("MechNumVideos", len(c), "{:d}")
+        mac("MechGapTrue", abs(np.median(col("gap_true_cm")))); mac("MechGapEst", abs(np.median(col("gap_est_cm")))); mac("MechGapErr", np.median(np.abs(gap)))
+        mac("MechGapRatio", np.median(col("gap_est_cm") / col("gap_true_cm")), "{:.1f}"); mac("MechFracNear", 100 * (gap < 0).mean())
+        mac("MechScaleRatio", np.median(sr), "{:.2f}"); mac("MechRotDeg", np.median(col("sim_rot_deg"))); mac("MechFocalRatio", np.median(col("focal_ratio_front")), "{:.2f}")
+        mac("MechFocalPct", 100 * (np.median(col("focal_ratio_front")) - 1)); mac("MechRelDepth", 100 * (np.median(col("rel_depth_ratio")) - 1))
+        mac("MechCorrGapScale", np.corrcoef(np.abs(gap), sr)[0, 1], "{:.2f}"); mac("MechCorrGapTravel", np.corrcoef(np.abs(gap), tr)[0, 1], "{:.2f}")
+        lo, hi = np.abs(gap) < np.percentile(np.abs(gap), 25), np.abs(gap) > np.percentile(np.abs(gap), 75)
+        mac("MechTravelLowGap", np.median(tr[lo]), "{:.2f}"); mac("MechTravelHighGap", np.median(tr[hi]), "{:.2f}")
+        mac("MechGapLow", np.median(np.abs(gap)[lo])); mac("MechGapHigh", np.median(np.abs(gap)[hi]))
+        for v, tag in (("sim0", "Sim"), ("zscale", "Zscale"), ("objz", "Objz"), ("objk", "Objk"), ("truedepth", "TrueDepth")):
+            mac(f"MechTravel{tag}", var(c, "cube", v, "along"), "{:.2f}"); mac(f"MechGripTravel{tag}", var(mech["grip"], "grip", v, "along"), "{:.2f}")
+            mac(f"MechSide{tag}", var(c, "cube", v, "lat_gain"), "{:.2f}"); mac(f"MechRay{tag}", var(c, "cube", v, "ray_gain"), "{:.2f}")
+        mac("MechErrZscale", var(c, "cube", "zscale", "err0_cm")); mac("MechDepthResponse", np.median([r["cube"]["depth_response"] for r in c if r["cube"].get("depth_response")]), "{:.2f}")
+    dm = latest("diagnose-depthmaps_*")
+    if dm:
+        for model, tag in (("front", "Front"), ("dav2", "Dav"), ("dpro", "Dpro")):
+            if model in dm["models"]:
+                sm = dm["models"][model]["summary"]; mac(f"Depth{tag}Videos", dm["models"][model]["n_videos"], "{:d}")
+                for k, kt in (("hand_vs_cube", "HandCube"), ("cube_vs_table", "CubeTable"), ("hand_vs_table", "HandTable"), ("hand_global", "HandGlobal"),
+                              ("cube_global", "CubeGlobal"), ("hand_affine", "HandAffine"), ("cube_affine", "CubeAffine")):
+                    mac(f"Depth{tag}{kt}", sm[k]["p50"], "{:.1f}")
+                mac(f"Depth{tag}AbsHandCube", sm["abs_hand_vs_cube"]["p50"], "{:.1f}"); mac(f"Depth{tag}HandLow", sm["hand_vs_table_low"], "{:.1f}")
+                mac(f"Depth{tag}HandHigh", sm["hand_vs_table_high"], "{:.1f}"); mac(f"Depth{tag}HeightLow", sm["height_low_cm"]); mac(f"Depth{tag}HeightHigh", sm["height_high_cm"])
+                if sm["focal_ratio"].get("n"):
+                    mac(f"Depth{tag}Focal", sm["focal_ratio"]["p50"], "{:.2f}")
     if ("gtB-pa-v100", N_MAIN) in policy:
         mac("IdmRsq", float(np.mean([m["idm_r2"] for m in policy[("gtB-pa-v100", N_MAIN)].values()])), "{:.2f}")
     if ("robot" + LONG, N_MAIN) in policy:   # three times the training steps; gains relative to robot-only at the same length
@@ -200,26 +267,27 @@ def table(caption, label, colspec, head, rows, star=False):
 
 
 def main_table(policy, labels):
-    def row(name, method, err):
+    def row(name, method):
         s = stats(policy, method)
-        return f"{name} & {err} & {pm(s)} & " + (gain(s) if method != "robot" else "-- & --") + r" \\"
-    ld, lr = labels["rgbd"], labels["rgb"]
-    rows = [row("Robot demos only", "robot", "--"),
-            row("+ true labels (300 videos)", "gtB", "0 / 0"),
-            r"\midrule",
-            row("+ true labels (100 videos)", "gtB-v100", "0 / 0"),
-            row("+ reconstructed, true depth", "reconB-rgbd-v100", f"{ld['cube_pos_err_cm_valid_median']:.2f} / {ld['tcp_pos_err_cm_valid_median']:.1f}"),
-            row("+ reconstructed, RGB only", "reconB-rgb-v100", f"{lr['cube_pos_err_cm_valid_median']:.1f} / {lr['tcp_pos_err_cm_valid_median']:.1f}"),
-            r"\midrule",
-            row("+ true labels, shared trajectory head (design C)", "gtC", "0 / 0"),
-            row("+ 2D track labels (300 videos)", "gtB-2dtrack", "--"),
-            row("+ 2D box labels (300 videos)", "gtB-2dbox", "--"),
-            row("+ shuffled labels (control)", "gtB-shuffled", "--")]
+        return f"{name} & {pm(s)} & " + (gain(s) if method != "robot" else "-- & --") + r" \\"
+    rows = [row("Robot demonstrations only", "robot"), row("+ true 3D labels (300)", "gtB"), row("+ shuffled labels (300)", "gtB-shuffled"),
+            r"\midrule", row("+ true 3D labels (100)", "gtB-v100"), row("+ reconstructed, true depth", "reconB-rgbd-v100"),
+            row("+ reconstructed, RGB only", "reconB-rgb-v100")]
     n = stats(policy, "robot")["n"]
-    cap = (f"PushCube success (\\%) with {N_MAIN} robot demonstrations, mean $\\pm$ s.d.\\ over {n} training seeds, 100 held-out episodes each. "
-           "Label error is the median position error of the cube / gripper tip in cm. Gain is the paired difference to robot-only training "
+    cap = (f"PushCube success (\\%) with {N_MAIN} robot demonstrations, mean $\\pm$ s.d.\\ over {n} seeds, 100 held-out episodes each. "
+           "Labels come from the number of action-free demonstrations in brackets. Gain is the paired difference to robot-only training "
            "(mean $\\pm$ s.e.m.); the last column counts seeds that improved.")
-    return table(cap, "tab:main", "lcccc", r"Training data & Label err.\ (cm) & Success & Gain & Seeds $\uparrow$", rows, star=True)
+    return table(cap, "tab:main", "lccc", r"Training data & Success & Gain & Seeds $\uparrow$", rows)
+
+
+def baselines_table(policy):
+    def row(name, method):
+        s = stats(policy, method); return f"{name} & {pm(s)} & {gain(s)} \\\\"
+    rows = [row("True 3D labels (our design)", "gtB"), row("True 3D labels, trajectory head also on robot data (design C)", "gtC"),
+            row("2D track targets", "gtB-2dtrack"), row("2D box targets", "gtB-2dbox")]
+    cap = (f"Alternative targets and head design, 300 action-free demonstrations, {N_MAIN} robot demonstrations "
+           f"(robot-only training: {pm(stats(policy, 'robot'))}\\%).")
+    return table(cap, "tab:baselines", "lccc", r"Trajectory-head targets & Success & Gain & Seeds $\uparrow$", rows)
 
 
 def demos_table(policy):
@@ -286,6 +354,90 @@ def repair_table(policy, labels):
            f"{labels['rgb']['n_demos']} demonstrations; success is at {N_MAIN} robot demonstrations over {stats(policy, 'reconB-rgbplane-v100')['n']} seeds. "
            "The gripper labels are the same RGB-only reconstruction in every row above the last, except for the two alignment variants, which move all points.")
     return table(cap, "tab:repair", "lcccccc", r"Labels & Cube err.\ (cm) & Travel & Rise (cm) & Success & Gain & Seeds $\uparrow$", rows, star=True)
+
+
+def anchor_table(policy, labels):
+    """How the RGB-only reconstruction is placed in the robot frame: label quality and policy success."""
+    D = diagnosis()
+    def row(name, needs, lab, method):
+        d = D[lab]; st = stats(policy, method)
+        return (f"{name} & {needs} & {d['travel_ratio']['p50']:.2f} & {d['err_cm']['p50']:.1f} & {d['tcp_err_cm']['p50']:.1f} & {pm(st)} & {gain(st)} \\\\")
+    have = lambda fix: (f"reconB-rgb{fix}-v100", N_MAIN) in policy and "rgb" + fix in D
+    rows = [row("One similarity for the scene (standard)", "L", "rgb", "reconB-rgb-v100")]
+    rows += [row(name, needs, "rgb" + fix, f"reconB-rgb{fix}-v100") for fix, name, needs in (
+        ("gapsim", "One similarity, gripper--object depth corrected", "L"),
+        ("objz", "Each object anchored on its own", "L, P"),
+        ("objk", "Each object anchored, true intrinsics", "L, P, K"),
+        ("plane", "Object on the table plane (gripper unchanged)", "L, P, K, T"),
+        ("pnpall", "Object and gripper by PnP", "L, P, K"),
+        ("planepnp", "Object on the table plane, gripper by PnP", "L, P, K, T")) if have(fix)]
+    rows += [r"\midrule", row("True depth and cameras", "depth, P, K", "rgbd", "reconB-rgbd-v100")]
+    t = stats(policy, "gtB-v100"); r = stats(policy, "robot")
+    cap = ("Placing the RGB-only reconstruction in the robot's frame. All rows above the line use the same RGB-only tracks; only the alignment changes. "
+           "Needs: L = layout known in the first frame, P = camera pose, K = camera intrinsics, T = table height. "
+           "Travel is the object's labelled travel along the push as a fraction of the truth; errors are median position errors (cm) over "
+           f"{labels['rgb']['n_demos']} demonstrations. Success with {N_MAIN} robot demonstrations, {stats(policy, 'reconB-rgb-v100')['n']} seeds; "
+           f"robot-only training reaches {pm(r)}\\% and ground-truth labels {pm(t)}\\%.")
+    return table(cap, "tab:anchor", "llccccccc"[:8] + "c", r"Alignment of RGB-only tracks & Needs & Travel & Obj.\ err. & Grip.\ err. & Success & Gain & Seeds $\uparrow$", rows, star=True)
+
+
+def swap_table(policy):
+    """Compact swap test for the main text: which reconstructed component removes the benefit."""
+    def row(name, method):
+        st = stats(policy, method); return f"{name} & {pm(st)} & ${st['gain']:+.0f} \\pm {st['gain_sem']:.0f}$ \\\\"
+    rows = [row("None (all reconstructed)", "reconB-rgb-v100"), row("Object orientation", "reconB-rgb-trueRot-v100"), row("Gripper position", "reconB-rgb-trueTcp-v100"),
+            row("Orientation and gripper", "reconB-rgb-trueRotTcp-v100"), row("Object position", "reconB-rgb-trueCubepos-v100"), row("All three (true labels)", "gtB-v100")]
+    cap = ("Swap test: RGB-only labels with one component replaced by its true value. Success (\\%) and paired gain over robot-only training; "
+           "all eight combinations are in \\cref{tab:ablation}.")
+    return table(cap, "tab:swap", "lcc", r"Replaced by the truth & Success & Gain", rows)
+
+
+def dose_figure(policy):
+    """Success against the factor by which the labelled travel is scaled (true labels, 100 videos)."""
+    if (dose_method(0.3, "cube"), N_MAIN) not in policy:
+        return
+    plt = setup_mpl(); fig, ax = plt.subplots(figsize=(3.3, 2.3)); rb = stats(policy, "robot")
+    ax.axhline(rb["mean"], color=GREY, lw=1, ls="--"); ax.axhspan(rb["mean"] - rb["sem"], rb["mean"] + rb["sem"], color=GREY, alpha=0.12, lw=0)
+    ax.text(1.52, rb["mean"] - 1.5, "robot demos only", color=GREY, fontsize=6.5, ha="right", va="top")
+    for target, c, name, mk in (("cube", BLUE, "object travel scaled", "o"), ("both", ORANGE, "object and gripper travel scaled", "s")):
+        lv = [x for x in DOSE if (dose_method(x, target), N_MAIN) in policy]; S = [stats(policy, dose_method(x, target)) for x in lv]
+        ax.errorbar(lv, [x["mean"] for x in S], yerr=[x["sem"] for x in S], color=c, marker=mk, ms=3.5, lw=1.2, capsize=2, label=name)
+    mech = mechanism()
+    if mech:   # where the RGB-only labels sit
+        tr = np.array([r["cube"]["sim0"]["along"] for r in mech["cube"]]); ax.axvspan(np.percentile(tr, 25), np.percentile(tr, 75), color=GREEN, alpha=0.15, lw=0)
+        ax.text(np.median(tr), 93, "RGB-only\nlabels", color=GREEN, fontsize=6.5, ha="center", va="top")
+    ax.set_xlabel("labelled travel / true travel"); ax.set_ylabel("success rate (%)"); ax.set_ylim(30, 95); ax.set_xlim(0.25, 1.55)
+    ax.set_xticks([0.3, 0.55, 0.85, 1.0, 1.2, 1.5]); ax.legend(loc="lower right", fontsize=6.5, handlelength=1.6, borderaxespad=0.2)
+    fig.tight_layout(pad=0.3); fig.savefig(FIGS / "dose.pdf"); plt.close(fig)
+
+
+def mechanism_figure(policy):
+    """(a) estimated against true gripper-object depth gap; (b) object travel against that error; (c) travel under each alignment."""
+    mech = mechanism()
+    if not mech:
+        return
+    plt = setup_mpl(); c = mech["cube"]; col = lambda k: np.array([r[k] for r in c])
+    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.15), gridspec_kw=dict(width_ratios=[1, 1, 1.25]))
+    ax = axes[0]; gt, ge = -col("gap_true_cm"), -col("gap_est_cm"); lim = [0, max(ge.max(), gt.max()) * 1.05]
+    ax.plot(lim, lim, color=GREY, lw=0.8, ls="--"); ax.scatter(gt, ge, s=6, c=ORANGE, lw=0, alpha=0.8)
+    ax.text(lim[1] * 0.97, lim[1] * 0.90, "exact", color=GREY, fontsize=6.5, ha="right", va="top", rotation=0)
+    ax.set_xlim(lim); ax.set_ylim(lim); ax.set_xlabel("true depth gap, gripper to object (cm)"); ax.set_ylabel("gap in the reconstruction (cm)")
+    ax.set_title("(a) the gripper is placed too near", fontsize=7.5, pad=3)
+    ax = axes[1]; gap = np.abs(col("gap_err_cm")); tr = np.array([r["cube"]["sim0"]["along"] for r in c])
+    ax.scatter(gap, tr, s=6, c=ORANGE, lw=0, alpha=0.8); ax.axhline(1, color=GREY, lw=0.8, ls="--")
+    edges = np.percentile(gap, [0, 25, 50, 75, 100]); mid = [np.median(gap[(gap >= a) & (gap <= b)]) for a, b in zip(edges[:-1], edges[1:])]
+    ax.plot(mid, [np.median(tr[(gap >= a) & (gap <= b)]) for a, b in zip(edges[:-1], edges[1:])], color="k", marker="o", ms=3, lw=1, label="quartile medians")
+    ax.set_xlabel("error of the depth gap (cm)"); ax.set_ylabel("object travel, label / true"); ax.set_ylim(0.2, 1.15); ax.legend(loc="upper right", fontsize=6.5)
+    ax.set_title("(b) one similarity turns it into lost motion", fontsize=7.5, pad=3)
+    ax = axes[2]; names = [("sim0", "one similarity\n(standard)", ORANGE), ("zscale", "one depth\nscale", GREY), ("objz", "per object", BLUE), ("objk", "per object,\ntrue intrinsics", BLUE),
+                           ("truedepth", "true depth\nat the tracks", GREEN)]
+    data = [np.array([r["cube"][v]["along"] for r in c if v in r["cube"]]) for v, _, _ in names]
+    bp = ax.boxplot(data, widths=0.55, showfliers=False, patch_artist=True, medianprops=dict(color="k", lw=1))
+    for patch, (_, _, colr) in zip(bp["boxes"], names):
+        patch.set_facecolor(colr); patch.set_alpha(0.55); patch.set_linewidth(0.6)
+    ax.axhline(1, color=GREY, lw=0.8, ls="--"); ax.set_xticklabels([n for _, n, _ in names], fontsize=6); ax.set_ylabel("object travel, label / true"); ax.set_ylim(0.2, 1.75)
+    ax.set_title("(c) the same tracks under other alignments", fontsize=7.5, pad=3)
+    fig.tight_layout(pad=0.4, w_pad=1.0); fig.savefig(FIGS / "mechanism.pdf"); plt.close(fig)
 
 
 def pseudo_table(policy):
@@ -437,13 +589,17 @@ def main():
     num, _ = numbers(policy, recon30, labels, pick)
     (TABLES / "numbers.tex").write_text(num)
     (TABLES / "main_results.tex").write_text(main_table(policy, labels))
-    (TABLES / "demos.tex").write_text(demos_table(policy))
+    (TABLES / "demos.tex").write_text(demos_table(policy)); (TABLES / "baselines.tex").write_text(baselines_table(policy))
     (TABLES / "noise.tex").write_text(noise_table(policy))
     (TABLES / "recon.tex").write_text(recon_table(recon30))
     if ("reconB-rgb-trueRot-v100", N_MAIN) in policy:
         (TABLES / "ablation.tex").write_text(ablation_table(policy))
     if ("reconB-rgbplane-v100", N_MAIN) in policy:
         (TABLES / "repair.tex").write_text(repair_table(policy, labels))
+    if ("reconB-rgbobjz-v100", N_MAIN) in policy:
+        (TABLES / "anchor.tex").write_text(anchor_table(policy, labels))
+    (TABLES / "swap.tex").write_text(swap_table(policy))
+    dose_figure(policy); mechanism_figure(policy)
     if ("gtB-pa-v100", N_MAIN) in policy:
         (TABLES / "pseudo.tex").write_text(pseudo_table(policy))
     if ("robot" + LONG, N_MAIN) in policy:

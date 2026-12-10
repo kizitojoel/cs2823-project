@@ -3,6 +3,7 @@
 #   sbatch exp/pick.sbatch <stamp> <seed> dev            choose demos / steps on VALIDATION episodes (env seeds 200000+)
 #   sbatch exp/pick.sbatch <stamp> <seed> main <N> <steps>   robot only, true labels, shuffled, noise, shrunken cube travel
 #   sbatch exp/pick.sbatch <stamp> <seed> cond <N> <steps> <args>   one more true-label condition
+#   LABELS="rgbd rgb" sbatch exp/pick.sbatch <stamp> <seed> recon <N> <steps>   labels from data/labels/pick_<name>.npz
 #SBATCH --job-name=pick
 #SBATCH --partition=kempner_h100
 #SBATCH --account=kempner_undergrads
@@ -25,6 +26,12 @@ if [ "$MODE" = dev ]; then
     RUN="$BASE --exp pickdev --results results_dev --eval-seed0 200000 --n-eval 50 --n-demos 25 50 100 --steps $STEPS"
     $RUN --cond robot
     $RUN --cond gt
+  done
+elif [ "$MODE" = recon ]; then  # labels reconstructed from rendered PickCube video:  ... recon <N> <steps>, label sets in $LABELS
+  RUN="$BASE --exp pickrecon --n-demos $4 --steps $5 --video-range 600 700"
+  $RUN --cond gt
+  for NAME in ${LABELS:?set LABELS to label-set names}; do
+    $RUN --cond recon --video-labels data/labels/pick_$NAME.npz --label-name $NAME
   done
 elif [ "$MODE" = cond ]; then   # one extra true-label condition:  ... cond <N> <steps> <train_policy args>
   N=$4; STEPS=$5; shift 5       # <seed> may be a comma-separated list here: the seeds run one after another

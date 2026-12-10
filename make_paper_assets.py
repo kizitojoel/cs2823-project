@@ -41,7 +41,7 @@ def load():
         elif name.startswith("labels-"):
             labels[m["mode"] + ("" if m.get("fix", "none") == "none" else m["fix"])] = m   # rgbd, rgb, rgbplane, ...
         elif isinstance(m, dict) and "success_once" in m:
-            (pick if name.startswith("pick-") else policy)[(m["method"], m["n_demos"])][m["seed"]] = m
+            (pick if name.startswith(("pick-", "pickrecon-")) else policy)[(m["method"], m["n_demos"])][m["seed"]] = m
     return policy, recon30, labels, pick
 
 
@@ -417,27 +417,28 @@ def mechanism_figure(policy):
     if not mech:
         return
     plt = setup_mpl(); c = mech["cube"]; col = lambda k: np.array([r[k] for r in c])
-    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.15), gridspec_kw=dict(width_ratios=[1, 1, 1.25]))
+    fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.2), gridspec_kw=dict(width_ratios=[1, 1, 1.35]))
     ax = axes[0]; gt, ge = -col("gap_true_cm"), -col("gap_est_cm"); lim = [0, max(ge.max(), gt.max()) * 1.05]
     ax.plot(lim, lim, color=GREY, lw=0.8, ls="--"); ax.scatter(gt, ge, s=6, c=ORANGE, lw=0, alpha=0.8)
-    ax.text(lim[1] * 0.97, lim[1] * 0.90, "exact", color=GREY, fontsize=6.5, ha="right", va="top", rotation=0)
-    ax.set_xlim(lim); ax.set_ylim(lim); ax.set_xlabel("true depth gap, gripper to object (cm)"); ax.set_ylabel("gap in the reconstruction (cm)")
-    ax.set_title("(a) the gripper is placed too near", fontsize=7.5, pad=3)
+    ax.text(lim[1] * 0.80, lim[1] * 0.73, "exact", color=GREY, fontsize=6.5, ha="left", va="top")
+    ax.set_xlim(lim); ax.set_ylim(lim); ax.set_xlabel("true depth gap (cm)"); ax.set_ylabel("reconstructed depth gap (cm)")
+    ax.set_title("(a) gripper placed too near", fontsize=7.5, pad=3, loc="left")
     ax = axes[1]; gap = np.abs(col("gap_err_cm")); tr = np.array([r["cube"]["sim0"]["along"] for r in c])
     ax.scatter(gap, tr, s=6, c=ORANGE, lw=0, alpha=0.8); ax.axhline(1, color=GREY, lw=0.8, ls="--")
-    edges = np.percentile(gap, [0, 25, 50, 75, 100]); mid = [np.median(gap[(gap >= a) & (gap <= b)]) for a, b in zip(edges[:-1], edges[1:])]
-    ax.plot(mid, [np.median(tr[(gap >= a) & (gap <= b)]) for a, b in zip(edges[:-1], edges[1:])], color="k", marker="o", ms=3, lw=1, label="quartile medians")
-    ax.set_xlabel("error of the depth gap (cm)"); ax.set_ylabel("object travel, label / true"); ax.set_ylim(0.2, 1.15); ax.legend(loc="upper right", fontsize=6.5)
-    ax.set_title("(b) one similarity turns it into lost motion", fontsize=7.5, pad=3)
-    ax = axes[2]; names = [("sim0", "one similarity\n(standard)", ORANGE), ("zscale", "one depth\nscale", GREY), ("objz", "per object", BLUE), ("objk", "per object,\ntrue intrinsics", BLUE),
-                           ("truedepth", "true depth\nat the tracks", GREEN)]
+    edges = np.percentile(gap, [0, 25, 50, 75, 100]); bins = list(zip(edges[:-1], edges[1:]))
+    ax.plot([np.median(gap[(gap >= a) & (gap <= b)]) for a, b in bins], [np.median(tr[(gap >= a) & (gap <= b)]) for a, b in bins],
+            color="k", marker="o", ms=3, lw=1, label="quartile medians")
+    ax.set_xlabel("error of the depth gap (cm)"); ax.set_ylabel("object travel, label / true"); ax.set_ylim(0.2, 1.15); ax.legend(loc="lower left", fontsize=6.5)
+    ax.set_title("(b) travel under one similarity", fontsize=7.5, pad=3, loc="left")
+    ax = axes[2]; names = [("truedepth", "2D tracks + true depth", GREEN), ("objk", "per object, true intrinsics", BLUE), ("objz", "per object", BLUE),
+                           ("zscale", "one depth scale", GREY), ("sim0", "one similarity (standard)", ORANGE)]
     data = [np.array([r["cube"][v]["along"] for r in c if v in r["cube"]]) for v, _, _ in names]
-    bp = ax.boxplot(data, widths=0.55, showfliers=False, patch_artist=True, medianprops=dict(color="k", lw=1))
+    bp = ax.boxplot(data, vert=False, widths=0.6, showfliers=False, patch_artist=True, medianprops=dict(color="k", lw=1))
     for patch, (_, _, colr) in zip(bp["boxes"], names):
         patch.set_facecolor(colr); patch.set_alpha(0.55); patch.set_linewidth(0.6)
-    ax.axhline(1, color=GREY, lw=0.8, ls="--"); ax.set_xticklabels([n for _, n, _ in names], fontsize=6); ax.set_ylabel("object travel, label / true"); ax.set_ylim(0.2, 1.75)
-    ax.set_title("(c) the same tracks under other alignments", fontsize=7.5, pad=3)
-    fig.tight_layout(pad=0.4, w_pad=1.0); fig.savefig(FIGS / "mechanism.pdf"); plt.close(fig)
+    ax.axvline(1, color=GREY, lw=0.8, ls="--"); ax.set_yticklabels([n for _, n, _ in names], fontsize=6.5); ax.set_xlabel("object travel, label / true"); ax.set_xlim(0.2, 1.9)
+    ax.set_title("(c) other alignments", fontsize=7.5, pad=3, loc="left")
+    fig.tight_layout(pad=0.4, w_pad=1.2); fig.savefig(FIGS / "mechanism.pdf"); plt.close(fig)
 
 
 def pseudo_table(policy):

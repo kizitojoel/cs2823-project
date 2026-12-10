@@ -21,6 +21,15 @@ Repairs of the RGB-only labels (--fix, mode rgb):
            (known from the robot's own kinematics), instead of on frame 0 only.
   simall : ORACLE. The similarity transform is fitted on all points over all frames against the truth: the best any
            single per-video scale/rotation/translation can do.
+Object-wise anchoring (--fix, mode rgb; calibrated camera pose, first-frame layout as before):
+  objz   : no scene-wide similarity. Each object's tracked points keep the tracker's camera-frame coordinates and get
+           their OWN depth scale (median true/estimated depth of that object's points on frame 0), then go to the world
+           with the true camera pose. Estimated depth and estimated intrinsics are both still used.
+  objk   : like objz, but each point is re-projected through the TRUE intrinsics: ray of its 2D track x scaled depth.
+  pnp    : the cube's pose comes from its 2D tracks alone (perspective-n-point with the points' known positions on the
+           object and the true intrinsics); no estimated depth and no table. The gripper stays as in rgb.
+  pnpall : cube and gripper both from 2D tracks by perspective-n-point.
+  planepnp : cube from the table plane (as plane), gripper by perspective-n-point: no estimated depth anywhere.
 Assumptions to state in the write-up: simulator masks choose the query points; frame-0 object poses are known;
 goal position and gripper width are taken as known (not reconstructed).
 
@@ -71,6 +80,48 @@ def trimmed_rigid(local, world, keep=0.8):
     return R, t
 
 
+def rodrigues(r):
+    """Rotation vector -> matrix."""
+    th = np.linalg.norm(r)
+    if th < 1e-12:
+        return np.eye(3)
+    k = r / th; Kx = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + np.sin(th) * Kx + (1 - np.cos(th)) * Kx @ Kx
+
+
+def pnp(local, uv, K, R0, t0, iters=15, keep=0.8):
+    """Camera-frame pose (R, t) of a rigid point set from its image points: minimises the reprojection error of
+    K (R local + t) against uv by Gauss-Newton from (R0, t0), then once more on the 80% best-fitting points."""
+    fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
+
+    def resid(R, t, idx):
+        p = local[idx] @ R.T + t
+        return np.concatenate([fx * p[:, 0] / p[:, 2] + cx - uv[idx, 0], fy * p[:, 1] / p[:, 2] + cy - uv[idx, 1]])
+
+    def solve(R, t, idx):
+        lam = 1e-3
+        for _ in range(iters):
+            r0 = resid(R, t, idx); J = np.zeros((len(r0), 6)); eps = 1e-6
+            for k in range(6):   # numerical Jacobian w.r.t. a left rotation increment (3) and the translation (3)
+                d = np.zeros(6); d[k] = eps
+                J[:, k] = (resid(rodrigues(d[:3]) @ R, t + d[3:], idx) - r0) / eps
+            step = np.linalg.solve(J.T @ J + lam * np.diag(np.diag(J.T @ J) + 1e-12), -J.T @ r0)
+            Rn, tn = rodrigues(step[:3]) @ R, t + step[3:]
+            if (resid(Rn, tn, idx) ** 2).sum() < (r0 ** 2).sum():
+                R, t, lam = Rn, tn, lam * 0.3
+                if np.abs(step).max() < 1e-9:
+                    break
+            else:
+                lam *= 10
+        return R, t
+
+    idx = np.arange(len(local)); R, t = solve(R0, t0, idx)
+    if len(idx) > 8:
+        e = resid(R, t, idx).reshape(2, -1); idx = np.argsort((e ** 2).sum(0))[:max(6, int(np.ceil(keep * len(idx))))]
+        R, t = solve(R, t, idx)
+    return R, t
+
+
 def load_view(tracks_dir, mode):
     tr = np.load(f"{tracks_dir}/{mode}.npz")
     dist = np.linalg.norm(tr["track2d"][0, :, None, :2] - tr["queries_xy_input"][None], axis=-1)
@@ -90,7 +141,7 @@ def build_demo(ep_dir, tracks_ep, mode, min_points, fix="none"):
         return None
     score = {c: float(v["vis"][:, v["obj"] == 0].mean()) for c, v in views.items()}   # predicted cube visibility
     cam = max(score, key=score.get); v = views[cam]
-    cj = json.load(open(f"{ep_dir}/{cam}/camera.json")); K = np.array(cj["K"]); Einv = np.array(cj["world_from_cam_cv"])
+    cj = json.load(open(f"{ep_dir}/{cam}/camera.json")); K = np.array(cj["K"]); Einv = np.array(cj["world_from_cam_cv"]); E = np.array(cj["cam_from_world_cv"])
     st = np.load(f"{ep_dir}/states.npz"); cube_gt, tcp_gt = st["cube_pose_world"].astype(np.float64), st["tcp_pose_world"].astype(np.float64)
     depth0 = np.load(f"{ep_dir}/{cam}/depth.npz")["depth_m"][0].astype(np.float64)
     u, w = v["q"][:, 0], v["q"][:, 1]
@@ -110,7 +161,17 @@ def build_demo(ep_dir, tracks_ep, mode, min_points, fix="none"):
         else:
             sim_scale, Rs, ts = fit(v["P"][0], p_w0, with_scale=True)
         W = sim_scale * v["P"] @ Rs.T + ts
-        if fix == "plane":   # cube points: ray through the 2D track, cut by the plane at the point's starting height
+        if fix in ("objz", "objk"):   # every object anchored on its own: one depth scale per object, true camera pose
+            Pc = np.zeros_like(v["P"]); Kinv = np.linalg.inv(K); pc0 = (p_w0 - Einv[:3, 3]) @ Einv[:3, :3]   # true camera-frame points, frame 0
+            for obj in (0, 1):
+                sel = v["obj"] == obj; r_o = float(np.median(pc0[sel, 2] / v["P"][0, sel, 2]))
+                if fix == "objk":
+                    Pc[:, sel] = (np.concatenate([v["uv"][:, sel], np.ones((T, sel.sum(), 1))], -1) @ Kinv.T) * (r_o * v["P"][:, sel, 2:3])
+                else:
+                    Pc[:, sel] = r_o * v["P"][:, sel]
+                Pc[:, sel] += pc0[sel].mean(0) - Pc[0, sel].mean(0)        # the object's centroid is right on frame 0
+            W = Pc @ Einv[:3, :3].T + Einv[:3, 3]; sim_scale = 1.0
+        if fix in ("plane", "planepnp"):   # cube points: ray through the 2D track, cut by the plane at the point's starting height
             dirs = np.concatenate([v["uv"], np.ones(v["uv"].shape[:2] + (1,))], -1) @ np.linalg.inv(K).T @ Einv[:3, :3].T
             hit = Einv[:3, 3] + ((p_w0[:, 2][None] - Einv[2, 3]) / dirs[..., 2])[..., None] * dirs
             W[:, v["obj"] == 0] = hit[:, v["obj"] == 0]
@@ -118,10 +179,16 @@ def build_demo(ep_dir, tracks_ep, mode, min_points, fix="none"):
     for obj, pose0 in ((0, cube_gt[0]), (1, tcp_gt[0])):
         sel = v["obj"] == obj
         local = (p_w0[sel] - pose0[:3]) @ quat_to_R(pose0[3:])            # object-frame coordinates, fixed from frame 0
+        by_pnp = fix == "pnpall" or (fix == "pnp" and obj == 0) or (fix == "planepnp" and obj == 1)
+        Rc, tc = E[:3, :3] @ quat_to_R(pose0[3:]), E[:3, :3] @ pose0[:3] + E[:3, 3]     # known pose on frame 0, camera frame
         for t in range(T):
             vis = v["vis"][t, sel]; ok = vis.sum() >= min_points
             use = vis if ok else np.ones_like(vis)
-            R, tr = trimmed_rigid(local[use], W[t, sel][use])
+            if by_pnp:   # pose from the 2D tracks alone, started from the previous frame's pose
+                Rc, tc = pnp(local[use], v["uv"][t, sel][use], K, Rc, tc)
+                R, tr = Einv[:3, :3] @ Rc, Einv[:3, :3] @ tc + Einv[:3, 3]
+            else:
+                R, tr = trimmed_rigid(local[use], W[t, sel][use])
             out["valid"][t] &= ok
             if obj == 0:
                 out["cube"][t] = np.concatenate([tr, R_to_quat(R)])
@@ -145,7 +212,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/recon_train"); ap.add_argument("--tracks", default="data/recon_train_tracks")
     ap.add_argument("--mode", choices=["rgbd", "rgb", "rgb_k"], default="rgbd")
-    ap.add_argument("--fix", choices=["none", "plane", "flat", "arm", "simall"], default="none", help="repair of RGB-only labels (see top)")
+    ap.add_argument("--fix", choices=["none", "plane", "flat", "arm", "simall", "objz", "objk", "pnp", "pnpall", "planepnp"], default="none", help="repair of RGB-only labels (see top)")
     ap.add_argument("--min-points", type=int, default=6, help="visible tracks per object needed for a frame to count as valid")
     ap.add_argument("--out", required=True, help="label file (.npz)"); ap.add_argument("--out-dir", default=None, help="results dir for metrics.json")
     args = ap.parse_args()

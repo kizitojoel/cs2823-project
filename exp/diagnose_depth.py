@@ -69,6 +69,17 @@ def one_video(ep_dir, cam, tracks_dir, mode):
     else:
         s_sim, R_sim, t_sim = fit(P[0], pc0, with_scale=True); s_z = float(np.median(pc0[:, 2] / P[0, :, 2]))
         variants.update(sim0=s_sim * P @ R_sim.T + t_sim, zscale=s_z * P, zscale_trueK=rays * (s_z * P[..., 2:3]))
+        objz, objk = np.zeros_like(P), np.zeros_like(P); r_obj = {}     # every object with its own depth scale (frame 0)
+        for o in (0, 1):
+            sel = obj == o; r_obj[o] = float(np.median(pc0[sel, 2] / P[0, sel, 2]))
+            objz[:, sel] = r_obj[o] * P[:, sel]; objz[:, sel] += pc0[sel].mean(0) - objz[0, sel].mean(0)
+            objk[:, sel] = rays[:, sel] * (r_obj[o] * P[:, sel, 2:3])
+        variants.update(objz=objz, objk=objk)
+        z_c, z_g = float(pc0[obj == 0, 2].mean()), float(pc0[obj == 1, 2].mean())
+        # relative depth of gripper and cube: true gap against the gap the reconstruction implies under the cube's scale
+        out.update(depth_ratio_cube=r_obj[0], depth_ratio_grip=r_obj[1], rel_depth_ratio=r_obj[1] / r_obj[0],
+                   gap_true_cm=100 * (z_g - z_c), gap_est_cm=100 * (z_g * r_obj[0] / r_obj[1] - z_c),
+                   gap_err_cm=100 * z_g * (r_obj[0] / r_obj[1] - 1))
         f_in = float(raw["front_intrs"][0][0, 0]) if "front_intrs" in raw.files else np.nan; sx = float(raw["input_hw"][1]) / float(raw["orig_hw"][1])
         cam_shift = np.linalg.norm(raw["c2w_traj"][:, :3, 3] - raw["c2w_traj"][:1, :3, 3], axis=1).max() * s_z
         out.update(scale_sim=float(s_sim), scale_depth=s_z, scale_ratio=float(s_sim / s_z),
@@ -143,7 +154,7 @@ def main():
                     Ro = [r[o] for r in R if r.get(o, {}).get("true_cm", 0) > 3 and r[o]["visible_frac"] >= 0.9]
                     S[o] = dict(n=len(Ro), true_cm=med([r["true_cm"] for r in Ro]), cos_ray=med([r["cos_ray"] for r in Ro]),
                                 depth_response=med([r.get("depth_response") for r in Ro]), image_response=med([r.get("image_response") for r in Ro]))
-                    for vn in ("raw", "sim0", "zscale", "zscale_trueK", "truedepth"):
+                    for vn in ("raw", "sim0", "zscale", "zscale_trueK", "objz", "objk", "truedepth"):
                         V = [r[vn] for r in Ro if vn in r]
                         if V:
                             S[o][vn] = {k: med([x[k] for x in V]) for k in ("along", "ray_gain", "lat_gain", "err0_cm", "err_last_cm")}
@@ -151,11 +162,14 @@ def main():
                     pairs = [(r["cos_ray"], r["sim0"]["along"]) for r in Ro if "sim0" in r]
                     if len(pairs) > 5:
                         S[o]["corr_along_vs_cos_ray"] = float(np.corrcoef(np.array(pairs).T)[0, 1])
-                for k in ("scale_sim", "scale_depth", "scale_ratio", "sim_rot_deg", "focal_ratio_front", "focal_ratio_out", "est_camera_shift_cm", "cube_px", "distance_m"):
+                for k in ("scale_sim", "scale_depth", "scale_ratio", "sim_rot_deg", "focal_ratio_front", "focal_ratio_out", "est_camera_shift_cm", "cube_px", "distance_m",
+                          "rel_depth_ratio", "gap_true_cm", "gap_est_cm", "gap_err_cm"):
                     S[k] = med([r.get(k) for r in R])
                 summary[sub] = S
                 print(f"\n== {name} [{mode}] {sub}: {len(R)} videos", flush=True)
-                for k in ("scale_ratio", "sim_rot_deg", "focal_ratio_front", "focal_ratio_out", "est_camera_shift_cm", "cube_px", "distance_m"):
+                S["abs_gap_err_cm"] = med([abs(r["gap_err_cm"]) for r in R if "gap_err_cm" in r])
+                for k in ("scale_ratio", "sim_rot_deg", "focal_ratio_front", "focal_ratio_out", "est_camera_shift_cm", "cube_px", "distance_m",
+                          "rel_depth_ratio", "gap_true_cm", "gap_est_cm", "gap_err_cm", "abs_gap_err_cm"):
                     if S[k].get("n"):
                         print(f"  {k:22s} median {S[k]['p50']:7.3f}  IQR {S[k]['p25']:7.3f} .. {S[k]['p75']:7.3f}")
                 for o in ("cube", "grip"):
@@ -166,7 +180,7 @@ def main():
                           + (f", depth response {So['depth_response']['p50']:.2f} ({So['depth_response']['p25']:.2f}..{So['depth_response']['p75']:.2f}),"
                              f" image response {So['image_response']['p50']:.2f}" if So["depth_response"].get("n") else "")
                           + (f", corr(travel gain, cos) {So['corr_along_vs_cos_ray']:+.2f}" if "corr_along_vs_cos_ray" in So else ""))
-                    for vn in ("raw", "sim0", "zscale", "zscale_trueK", "truedepth"):
+                    for vn in ("raw", "sim0", "zscale", "zscale_trueK", "objz", "objk", "truedepth"):
                         if vn in So:
                             a = So[vn]; g = lambda k: f"{a[k]['p50']:.2f} ({a[k]['p25']:.2f}..{a[k]['p75']:.2f})" if a[k].get("n") else "   --"
                             print(f"    {vn:13s} travel {g('along')}  line-of-sight {g('ray_gain')}  sideways {g('lat_gain')}  err first {g('err0_cm')} last {g('err_last_cm')} cm")

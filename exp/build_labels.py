@@ -137,8 +137,11 @@ def load_view(tracks_dir, mode):
                 obj=tr["labels"][nearest[ok]], q=tr["queries_xy_orig"][nearest[ok]].astype(int), n_dropped=int((~ok).sum()))
 
 
-def build_demo(ep_dir, tracks_ep, mode, min_points, fix="none"):
-    views = {c: load_view(f"{tracks_ep}/{c}", mode) for c in sorted(os.listdir(tracks_ep)) if os.path.exists(f"{tracks_ep}/{c}/{mode}.npz")}
+def build_demo(ep_dir, tracks_ep, mode, min_points, fix="none", name=None):
+    """mode chooses how tracks reach the world frame (rgbd: true camera pose; rgb: similarity on frame 0);
+    name is the track file to read (default: the mode), e.g. tracks made with another depth model."""
+    name = name or mode
+    views = {c: load_view(f"{tracks_ep}/{c}", name) for c in sorted(os.listdir(tracks_ep)) if os.path.exists(f"{tracks_ep}/{c}/{name}.npz")}
     views = {c: v for c, v in views.items() if min((v["obj"] == 0).sum(), (v["obj"] == 1).sum()) >= 2 * min_points}
     if not views:
         return None
@@ -218,6 +221,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/recon_train"); ap.add_argument("--tracks", default="data/recon_train_tracks")
     ap.add_argument("--mode", choices=["rgbd", "rgb", "rgb_k"], default="rgbd")
+    ap.add_argument("--tracks-name", default=None, help="track file stem to read instead of the mode (e.g. xdpro: tracks made with Depth Pro depth)")
     ap.add_argument("--fix", choices=["none", "plane", "flat", "arm", "simall", "objz", "objk", "pnp", "pnpall", "planepnp", "gapsim"], default="none", help="repair of RGB-only labels (see top)")
     ap.add_argument("--min-points", type=int, default=6, help="visible tracks per object needed for a frame to count as valid")
     ap.add_argument("--out", required=True, help="label file (.npz)"); ap.add_argument("--out-dir", default=None, help="results dir for metrics.json")
@@ -225,7 +229,7 @@ def main():
     labels, infos = {}, {}
     for ep in sorted(os.listdir(args.tracks)):
         ep_dir = f"{args.data}/{ep}"
-        res = build_demo(ep_dir, f"{args.tracks}/{ep}", args.mode, args.min_points, args.fix)
+        res = build_demo(ep_dir, f"{args.tracks}/{ep}", args.mode, args.min_points, args.fix, args.tracks_name)
         if res is None:
             continue
         out, info = res; eid = json.load(open(f"{ep_dir}/meta.json"))["episode_id"]
@@ -236,7 +240,8 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True); np.savez_compressed(args.out, **labels)
     agg = lambda k: [i[k] for i in infos.values() if i[k] is not None]
     assert args.fix == "none" or args.mode == "rgb", "--fix applies to mode rgb"
-    summary = dict(method=f"labels from SpatialTrackerV2 ({args.mode}{'' if args.fix == 'none' else ', fix ' + args.fix})", mode=args.mode, fix=args.fix, n_demos=len(infos), label_file=args.out,
+    summary = dict(method=f"labels from SpatialTrackerV2 ({args.mode}{'' if args.fix == 'none' else ', fix ' + args.fix})", mode=args.mode, fix=args.fix,
+                   tracks_name=args.tracks_name or args.mode, n_demos=len(infos), label_file=args.out,
                    valid_frac_mean=float(np.mean(agg("valid_frac"))),
                    cube_pos_err_cm_valid_mean=float(np.mean(agg("cube_pos_err_cm_valid"))), cube_pos_err_cm_valid_median=float(np.median(agg("cube_pos_err_cm_valid"))),
                    tcp_pos_err_cm_valid_mean=float(np.mean(agg("tcp_pos_err_cm_valid"))), tcp_pos_err_cm_valid_median=float(np.median(agg("tcp_pos_err_cm_valid"))),

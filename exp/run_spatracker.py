@@ -4,6 +4,8 @@ Modes (model call mirrors third_party/SpaTrackerV2/inference.py, offline tracker
   rgbd  : RGB + TRUE depth + TRUE camera intrinsics/extrinsics   -> isolates the tracker's own error
   rgb   : RGB only; depth and cameras come from the model's VGGT front end -> the setting the project needs
   rgb_k : like rgb, but with the TRUE intrinsics (diagnostic: how much error is the focal length?)
+  x<model> : depth from another monocular model, cached by exp/run_depth.py under --depth-cache/<model>/, with one scale
+          per video (median true/estimated depth at the query pixels of frame 0) + TRUE cameras. E.g. xdpro, xdav2, xfront.
 
 Query points: N on the cube and N on the gripper hand, sampled inside the simulator masks of frame 0.
 (True masks for now; SAM 2 replaces them later.)
@@ -67,10 +69,18 @@ def track_video(args, ep, cam, model, get_front, preprocess_image):
     for mode in modes:
         try:
             t0 = time.time(); extra = {}
-            if mode == "rgbd":
+            if mode == "rgbd" or mode.startswith("x"):
                 vid, depth = video, depth_true
                 intrs = np.repeat(K[None], T, 0); extrs = np.repeat(c2w[None], T, 0)   # extrs = world-from-camera
                 unc, sx, sy = None, 1.0, 1.0
+                if mode.startswith("x"):   # external monocular depth in place of the true depth
+                    z = np.load(f"{args.depth_cache}/{mode[1:]}/{ep}/{cam}.npz"); depth = z["depth"].astype(np.float32)
+                    if "focal_px" in z.files:   # Depth Pro: one focal length per video instead of one per frame
+                        depth = depth * (np.median(z["focal_px"]) / z["focal_px"])[:, None, None].astype(np.float32)
+                    if depth.shape[1:] != (H, W):
+                        depth = np.stack([cv2.resize(d, (W, H), interpolation=cv2.INTER_LINEAR) for d in depth])
+                    qi = queries.astype(int); scale = float(np.median(depth_true[0][qi[:, 1], qi[:, 0]] / depth[0][qi[:, 1], qi[:, 0]]))
+                    depth = depth * scale; extra = dict(depth_scale=scale)
             else:   # rgb: everything from the front end; rgb_k: same, but with the TRUE intrinsics (diagnostic)
                 vid = preprocess_image(video)[None]                                    # resized to width 518
                 if front_pred is None:
@@ -119,9 +129,12 @@ def main():
     ap.add_argument("--n-points", type=int, default=64, help="query points per object")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--save-front-depth", action="store_true", help="also store the front end's depth maps (large)")
+    ap.add_argument("--depth-cache", default="data/depth_cache", help="exp/run_depth.py output, for the x<model> modes")
+    ap.add_argument("--views", default=None, help="labels metrics.json: run only each demo's selected camera")
     args = ap.parse_args()
-    args.data, args.out = os.path.abspath(args.data), os.path.abspath(args.out)
+    args.data, args.out, args.depth_cache = os.path.abspath(args.data), os.path.abspath(args.out), os.path.abspath(args.depth_cache)
     eps = args.ep.split(",") if args.ep else [f"ep_{i:03d}" for i in range(*args.ep_range)]
+    chosen = {f"ep_{int(k):03d}": v["camera"] for k, v in json.load(open(args.views))["per_demo"].items()} if args.views else None
     repo = os.environ["SPATRACK_REPO"]
 
     # ---- model code lives in the upstream repo and expects to run from its root
@@ -141,7 +154,7 @@ def main():
         return front["m"]
 
     for ep in eps:
-        for cam in args.cam.split(","):
+        for cam in ([chosen[ep]] if chosen and ep in chosen else [] if chosen else args.cam.split(",")):
             if not os.path.isdir(os.path.join(args.data, ep, cam)):
                 print(f"video {ep}/{cam}: missing, skipped", flush=True); continue
             track_video(args, ep, cam, model, get_front, preprocess_image)

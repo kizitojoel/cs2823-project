@@ -4,6 +4,7 @@
 #           and every video's own measured shrink/drift from exp/diagnose_labels.py)
 #  pseudo : videos train the action head through pseudo-actions (inverse dynamics fitted on the robot demos)
 #  steps  : main conditions at 3000 training steps instead of 1000
+#  dose   : true labels with travel scaled by $DOSE (default 0.3 0.42 0.85 1.2 1.5), cube alone and cube + gripper
 #  repair : RGB-only label sets rebuilt by exp/build_labels.py (data/labels/recon_<name>.npz, names in $REPAIR)
 # Smoke run: SMOKE=1 sbatch exp/wrapup.sbatch smoke 1 diag pseudo steps   (10 test episodes, written to results_dev/)
 #SBATCH --job-name=wrapup
@@ -46,6 +47,11 @@ for GROUP in "$@"; do
       $SUB --cond gt --steps 3000
       $SUB --cond recon --video-labels data/labels/recon_rgbd.npz --label-name rgbd --steps 3000
       $SUB --cond recon --video-labels data/labels/recon_rgb.npz --label-name rgb --steps 3000 ;;
+    dose)     # dose-response: travel of the cube alone / of cube and gripper scaled about the first frame
+      for S in ${DOSE:-0.3 0.42 0.85 1.2 1.5}; do
+        $SUB --cond gt --label-motion-scale $S --label-motion-target cube
+        $SUB --cond gt --label-motion-scale $S --label-motion-target both
+      done ;;
     repair)
       for NAME in ${REPAIR:?set REPAIR to label-set names}; do
         $SUB --cond recon --video-labels data/labels/recon_$NAME.npz --label-name $NAME

@@ -1,0 +1,9 @@
+modes: rgb
+results: results
+run_id: diagnose-depth_20261210-1610
+sets:
+- train=data/recon_train:data/recon_train_tracks
+- test=data/recon_check:data/recon_check_tracks
+slurm_job: '1157260'
+stamp: 20261210-1610
+views: results/labels-rgb_20261201-0203/metrics.json

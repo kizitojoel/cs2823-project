@@ -1,0 +1,1916 @@
+{
+ "method": "labels from SpatialTrackerV2 (rgb, fix gapsim)",
+ "mode": "rgb",
+ "fix": "gapsim",
+ "n_demos": 100,
+ "label_file": "data/labels/recon_rgbgapsim.npz",
+ "valid_frac_mean": 0.9993916083916083,
+ "cube_pos_err_cm_valid_mean": 1.7679636329394588,
+ "cube_pos_err_cm_valid_median": 1.5917003099565605,
+ "tcp_pos_err_cm_valid_mean": 5.138643542600813,
+ "tcp_pos_err_cm_valid_median": 4.633392040452772,
+ "cube_pos_err_cm_all_mean": 1.768563569752782,
+ "tcp_pos_err_cm_all_mean": 5.140381892425211,
+ "cube_rot_err_deg_valid_mean": 23.81222799461456,
+ "similarity_scale_mean": 1.7319440866506812,
+ "similarity_scale_sd": 0.6428202162607933,
+ "per_demo": {
+  "600": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.9549275362318841,
+    "cam_1": 0.705925925925926,
+    "cam_2": 0.6342528735632184
+   },
+   "tracks_dropped": 1,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.491424034396528,
+   "cube_pos_err_cm_valid": 2.2269720299997635,
+   "cube_pos_err_cm_all": 2.2269720299997635,
+   "tcp_pos_err_cm_valid": 9.735916509721944,
+   "tcp_pos_err_cm_all": 9.735916509721944,
+   "cube_rot_err_deg_valid": 24.192253352286958,
+   "cube_motion_true_cm": 10.951348317853775,
+   "cube_motion_label_cm": 10.159933139663506
+  },
+  "601": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.2944819486208232,
+   "cube_pos_err_cm_valid": 1.3260457527987772,
+   "cube_pos_err_cm_all": 1.3260457527987772,
+   "tcp_pos_err_cm_valid": 6.500769819290287,
+   "tcp_pos_err_cm_all": 6.500769819290287,
+   "cube_rot_err_deg_valid": 15.669397233627187,
+   "cube_motion_true_cm": 11.071078182111888,
+   "cube_motion_label_cm": 11.010353069755235
+  },
+  "602": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 3.669383612160242,
+   "cube_pos_err_cm_valid": 2.217801007598948,
+   "cube_pos_err_cm_all": 2.217801007598948,
+   "tcp_pos_err_cm_valid": 10.773358191156095,
+   "tcp_pos_err_cm_all": 10.773358191156095,
+   "cube_rot_err_deg_valid": 25.634579917117104,
+   "cube_motion_true_cm": 10.962670013788486,
+   "cube_motion_label_cm": 14.707456002502578
+  },
+  "603": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.4681420394034213,
+   "cube_pos_err_cm_valid": 2.188447734574233,
+   "cube_pos_err_cm_all": 2.188447734574233,
+   "tcp_pos_err_cm_valid": 6.26800446944626,
+   "tcp_pos_err_cm_all": 6.26800446944626,
+   "cube_rot_err_deg_valid": 25.802220747219046,
+   "cube_motion_true_cm": 10.651266967205038,
+   "cube_motion_label_cm": 13.663478650546693
+  },
+  "604": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.4753246753246753,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.10455837902283,
+   "cube_pos_err_cm_valid": 2.8592931970842828,
+   "cube_pos_err_cm_all": 2.8592931970842828,
+   "tcp_pos_err_cm_valid": 5.909989036359156,
+   "tcp_pos_err_cm_all": 5.909989036359156,
+   "cube_rot_err_deg_valid": 30.034923218546982,
+   "cube_motion_true_cm": 11.462327142204039,
+   "cube_motion_label_cm": 10.47296197045799
+  },
+  "605": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.1515035379495284,
+   "cube_pos_err_cm_valid": 2.4355968746032057,
+   "cube_pos_err_cm_all": 2.4355968746032057,
+   "tcp_pos_err_cm_valid": 4.418960496008639,
+   "tcp_pos_err_cm_all": 4.418960496008639,
+   "cube_rot_err_deg_valid": 26.338669225675492,
+   "cube_motion_true_cm": 11.336298177472749,
+   "cube_motion_label_cm": 14.67134560622034
+  },
+  "606": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.984984984984985,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.8790755027246835,
+   "cube_pos_err_cm_valid": 2.4413677815599515,
+   "cube_pos_err_cm_all": 2.4413677815599515,
+   "tcp_pos_err_cm_valid": 4.782036977787507,
+   "tcp_pos_err_cm_all": 4.782036977787507,
+   "cube_rot_err_deg_valid": 37.62220265598209,
+   "cube_motion_true_cm": 11.323321659634033,
+   "cube_motion_label_cm": 12.621331858518156
+  },
+  "607": {
+   "camera": "cam_2",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.5279556124626548,
+    "cam_1": 0.5895991332611051,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.098476340017492,
+   "cube_pos_err_cm_valid": 1.542297445513122,
+   "cube_pos_err_cm_all": 1.542297445513122,
+   "tcp_pos_err_cm_valid": 6.796097527690012,
+   "tcp_pos_err_cm_all": 6.796097527690012,
+   "cube_rot_err_deg_valid": 27.10729104303365,
+   "cube_motion_true_cm": 11.216151317398646,
+   "cube_motion_label_cm": 9.554823520104932
+  },
+  "608": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.5659722222222222,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.1242532745780367,
+   "cube_pos_err_cm_valid": 3.027463894862864,
+   "cube_pos_err_cm_all": 3.027463894862864,
+   "tcp_pos_err_cm_valid": 5.939229257036055,
+   "tcp_pos_err_cm_all": 5.939229257036055,
+   "cube_rot_err_deg_valid": 54.37217751007304,
+   "cube_motion_true_cm": 11.370064974196312,
+   "cube_motion_label_cm": 8.00604426371503
+  },
+  "609": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.2839063144248979,
+   "cube_pos_err_cm_valid": 1.9753883377994839,
+   "cube_pos_err_cm_all": 1.9753883377994839,
+   "tcp_pos_err_cm_valid": 8.885742931890736,
+   "tcp_pos_err_cm_all": 8.885742931890736,
+   "cube_rot_err_deg_valid": 47.45009227340215,
+   "cube_motion_true_cm": 11.108609435540076,
+   "cube_motion_label_cm": 8.968621481376664
+  },
+  "610": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.7900207900207901,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.9482923990864296,
+   "cube_pos_err_cm_valid": 1.8308904729945774,
+   "cube_pos_err_cm_all": 1.8308904729945774,
+   "tcp_pos_err_cm_valid": 3.67283059559542,
+   "tcp_pos_err_cm_all": 3.67283059559542,
+   "cube_rot_err_deg_valid": 28.539194540584493,
+   "cube_motion_true_cm": 10.84116020865484,
+   "cube_motion_label_cm": 13.666335026370424
+  },
+  "611": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.7614718614718615,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.7697799686557245,
+   "cube_pos_err_cm_valid": 2.0982878292814444,
+   "cube_pos_err_cm_all": 2.0982878292814444,
+   "tcp_pos_err_cm_valid": 4.703472005883739,
+   "tcp_pos_err_cm_all": 4.703472005883739,
+   "cube_rot_err_deg_valid": 23.375868267965917,
+   "cube_motion_true_cm": 11.493109777982713,
+   "cube_motion_label_cm": 13.040189573560463
+  },
+  "612": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.49262601804974687
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.5915697346685627,
+   "cube_pos_err_cm_valid": 1.7771685812706348,
+   "cube_pos_err_cm_all": 1.7771685812706348,
+   "tcp_pos_err_cm_valid": 4.096029697188256,
+   "tcp_pos_err_cm_all": 4.096029697188256,
+   "cube_rot_err_deg_valid": 19.339537099383595,
+   "cube_motion_true_cm": 10.741906248875512,
+   "cube_motion_label_cm": 12.361022715433187
+  },
+  "613": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.6214480935796969,
+   "cube_pos_err_cm_valid": 2.044916486855667,
+   "cube_pos_err_cm_all": 2.044916486855667,
+   "tcp_pos_err_cm_valid": 6.723438858423451,
+   "tcp_pos_err_cm_all": 6.723438858423451,
+   "cube_rot_err_deg_valid": 57.92651849159125,
+   "cube_motion_true_cm": 11.379309443980965,
+   "cube_motion_label_cm": 7.9363519452823
+  },
+  "614": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.8134920634920635,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.0937864256415808,
+   "cube_pos_err_cm_valid": 1.6222712251922453,
+   "cube_pos_err_cm_all": 1.6222712251922453,
+   "tcp_pos_err_cm_valid": 3.8716587718535624,
+   "tcp_pos_err_cm_all": 3.8716587718535624,
+   "cube_rot_err_deg_valid": 22.596837634195527,
+   "cube_motion_true_cm": 11.34222580367831,
+   "cube_motion_label_cm": 11.150348281675502
+  },
+  "615": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.7019609049532436,
+   "cube_pos_err_cm_valid": 0.9859590584650049,
+   "cube_pos_err_cm_all": 0.9859590584650049,
+   "tcp_pos_err_cm_valid": 5.551572061142008,
+   "tcp_pos_err_cm_all": 5.551572061142008,
+   "cube_rot_err_deg_valid": 21.730458960559492,
+   "cube_motion_true_cm": 10.357406006191525,
+   "cube_motion_label_cm": 10.808876076888776
+  },
+  "616": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.4677857506189045,
+   "cube_pos_err_cm_valid": 2.0452295606931914,
+   "cube_pos_err_cm_all": 2.0452295606931914,
+   "tcp_pos_err_cm_valid": 2.5352154337475485,
+   "tcp_pos_err_cm_all": 2.5352154337475485,
+   "cube_rot_err_deg_valid": 14.555660203010335,
+   "cube_motion_true_cm": 11.02187712676522,
+   "cube_motion_label_cm": 13.968963750955604
+  },
+  "617": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.4989648033126294
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 0.9498064929290465,
+   "cube_pos_err_cm_valid": 1.511087167652621,
+   "cube_pos_err_cm_all": 1.511087167652621,
+   "tcp_pos_err_cm_valid": 15.535933813085093,
+   "tcp_pos_err_cm_all": 15.535933813085093,
+   "cube_rot_err_deg_valid": 13.736098841986916,
+   "cube_motion_true_cm": 10.70851626253343,
+   "cube_motion_label_cm": 10.926071504731052
+  },
+  "618": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.100220277554474,
+   "cube_pos_err_cm_valid": 1.0971929509325846,
+   "cube_pos_err_cm_all": 1.0971929509325846,
+   "tcp_pos_err_cm_valid": 3.624743983846153,
+   "tcp_pos_err_cm_all": 3.624743983846153,
+   "cube_rot_err_deg_valid": 31.522646588130147,
+   "cube_motion_true_cm": 11.139633661685888,
+   "cube_motion_label_cm": 9.819331638340923
+  },
+  "619": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.5586248012718601
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.8833340500393978,
+   "cube_pos_err_cm_valid": 1.1614942239210695,
+   "cube_pos_err_cm_all": 1.1614942239210695,
+   "tcp_pos_err_cm_valid": 5.353842765456446,
+   "tcp_pos_err_cm_all": 5.353842765456446,
+   "cube_rot_err_deg_valid": 15.911042953707668,
+   "cube_motion_true_cm": 10.683952427769173,
+   "cube_motion_label_cm": 11.895642083914973
+  },
+  "620": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.5651282051282052,
+    "cam_1": 1.0,
+    "cam_2": 0.5664561403508772
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 0.9035817734409864,
+   "cube_pos_err_cm_valid": 1.4948664568576884,
+   "cube_pos_err_cm_all": 1.4948664568576884,
+   "tcp_pos_err_cm_valid": 4.181890928594851,
+   "tcp_pos_err_cm_all": 4.181890928594851,
+   "cube_rot_err_deg_valid": 19.72890448671547,
+   "cube_motion_true_cm": 11.040118756611,
+   "cube_motion_label_cm": 11.959978347890326
+  },
+  "621": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.7258522727272727
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 3.300604582427344,
+   "cube_pos_err_cm_valid": 1.6606342380239494,
+   "cube_pos_err_cm_all": 1.6606342380239494,
+   "tcp_pos_err_cm_valid": 4.5633120750218055,
+   "tcp_pos_err_cm_all": 4.5633120750218055,
+   "cube_rot_err_deg_valid": 31.697392092339204,
+   "cube_motion_true_cm": 11.252891798619405,
+   "cube_motion_label_cm": 10.315724411853498
+  },
+  "622": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.43864915572232643,
+    "cam_1": 0.9986962190352021,
+    "cam_2": 0.5461538461538461
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.5722262093221238,
+   "cube_pos_err_cm_valid": 1.1017837832715742,
+   "cube_pos_err_cm_all": 1.1017837832715742,
+   "tcp_pos_err_cm_valid": 6.1368405113239,
+   "tcp_pos_err_cm_all": 6.1368405113239,
+   "cube_rot_err_deg_valid": 19.935133927298327,
+   "cube_motion_true_cm": 11.006175566842929,
+   "cube_motion_label_cm": 8.493020080686376
+  },
+  "623": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.6912604303908652
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.883549882264853,
+   "cube_pos_err_cm_valid": 2.2230252238370136,
+   "cube_pos_err_cm_all": 2.2230252238370136,
+   "tcp_pos_err_cm_valid": 6.035258361673908,
+   "tcp_pos_err_cm_all": 6.035258361673908,
+   "cube_rot_err_deg_valid": 41.46776689958802,
+   "cube_motion_true_cm": 11.258804884033573,
+   "cube_motion_label_cm": 11.933874104039438
+  },
+  "624": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.6910822510822511,
+    "cam_2": 0.7306214689265537
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.093668103693443,
+   "cube_pos_err_cm_valid": 4.130978528569555,
+   "cube_pos_err_cm_all": 4.130978528569555,
+   "tcp_pos_err_cm_valid": 2.1651718828711006,
+   "tcp_pos_err_cm_all": 2.1651718828711006,
+   "cube_rot_err_deg_valid": 38.16210070030829,
+   "cube_motion_true_cm": 10.673821095568915,
+   "cube_motion_label_cm": 18.001591013064207
+  },
+  "625": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.812406015037594,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.2455782092097056,
+   "cube_pos_err_cm_valid": 2.5750435803196567,
+   "cube_pos_err_cm_all": 2.5750435803196567,
+   "tcp_pos_err_cm_valid": 6.158622237532306,
+   "tcp_pos_err_cm_all": 6.158622237532306,
+   "cube_rot_err_deg_valid": 48.435110759571266,
+   "cube_motion_true_cm": 11.278314324447447,
+   "cube_motion_label_cm": 6.0837534522327825
+  },
+  "626": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.8061116965226555
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.646586091375335,
+   "cube_pos_err_cm_valid": 1.8988590106916037,
+   "cube_pos_err_cm_all": 1.8988590106916037,
+   "tcp_pos_err_cm_valid": 5.091292167516845,
+   "tcp_pos_err_cm_all": 5.091292167516845,
+   "cube_rot_err_deg_valid": 22.44619550625793,
+   "cube_motion_true_cm": 10.743737599850123,
+   "cube_motion_label_cm": 9.854107002624705
+  },
+  "627": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.6483918128654971,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.620250922685899,
+   "cube_pos_err_cm_valid": 1.9574468359684118,
+   "cube_pos_err_cm_all": 1.9574468359684118,
+   "tcp_pos_err_cm_valid": 4.20713028770153,
+   "tcp_pos_err_cm_all": 4.20713028770153,
+   "cube_rot_err_deg_valid": 19.558739220038273,
+   "cube_motion_true_cm": 10.828994669375144,
+   "cube_motion_label_cm": 14.437814225311579
+  },
+  "628": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.9808163265306122
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.230608306313848,
+   "cube_pos_err_cm_valid": 1.2103438568227243,
+   "cube_pos_err_cm_all": 1.2103438568227243,
+   "tcp_pos_err_cm_valid": 2.7126148683620364,
+   "tcp_pos_err_cm_all": 2.7126148683620364,
+   "cube_rot_err_deg_valid": 28.275855258919062,
+   "cube_motion_true_cm": 11.146611236912118,
+   "cube_motion_label_cm": 10.910574821067312
+  },
+  "629": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.7248263888888888,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.611925149248048,
+   "cube_pos_err_cm_valid": 2.416222447509461,
+   "cube_pos_err_cm_all": 2.416222447509461,
+   "tcp_pos_err_cm_valid": 3.4076248462381145,
+   "tcp_pos_err_cm_all": 3.4076248462381145,
+   "cube_rot_err_deg_valid": 24.203820573619264,
+   "cube_motion_true_cm": 10.421116009827964,
+   "cube_motion_label_cm": 12.287567518207727
+  },
+  "630": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.6884057971014492
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 0.9276846740615425,
+   "cube_pos_err_cm_valid": 0.8591122100368546,
+   "cube_pos_err_cm_all": 0.8591122100368546,
+   "tcp_pos_err_cm_valid": 4.485098837905473,
+   "tcp_pos_err_cm_all": 4.485098837905473,
+   "cube_rot_err_deg_valid": 16.98661424531664,
+   "cube_motion_true_cm": 11.302043444401114,
+   "cube_motion_label_cm": 11.260451154121828
+  },
+  "631": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.5495082856026272,
+   "cube_pos_err_cm_valid": 2.327612726850237,
+   "cube_pos_err_cm_all": 2.327612726850237,
+   "tcp_pos_err_cm_valid": 2.9715233116638835,
+   "tcp_pos_err_cm_all": 2.9715233116638835,
+   "cube_rot_err_deg_valid": 30.511601649807904,
+   "cube_motion_true_cm": 11.416242812859794,
+   "cube_motion_label_cm": 12.912061581364762
+  },
+  "632": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.878334613814035,
+   "cube_pos_err_cm_valid": 2.5340755320267383,
+   "cube_pos_err_cm_all": 2.5340755320267383,
+   "tcp_pos_err_cm_valid": 6.109885246772743,
+   "tcp_pos_err_cm_all": 6.109885246772743,
+   "cube_rot_err_deg_valid": 27.565925826399408,
+   "cube_motion_true_cm": 11.297011418758775,
+   "cube_motion_label_cm": 14.724546148617627
+  },
+  "633": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.6083171133914012,
+   "cube_pos_err_cm_valid": 1.6973029048886787,
+   "cube_pos_err_cm_all": 1.6973029048886787,
+   "tcp_pos_err_cm_valid": 4.544205877377678,
+   "tcp_pos_err_cm_all": 4.544205877377678,
+   "cube_rot_err_deg_valid": 6.4420409209583935,
+   "cube_motion_true_cm": 10.697626906015937,
+   "cube_motion_label_cm": 12.386966794241395
+  },
+  "634": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.1252016848407784,
+   "cube_pos_err_cm_valid": 1.9649833870129931,
+   "cube_pos_err_cm_all": 1.9649833870129931,
+   "tcp_pos_err_cm_valid": 4.108675031456878,
+   "tcp_pos_err_cm_all": 4.108675031456878,
+   "cube_rot_err_deg_valid": 36.196415450491855,
+   "cube_motion_true_cm": 11.311889738090223,
+   "cube_motion_label_cm": 11.95751236924064
+  },
+  "635": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.0250275605972607,
+   "cube_pos_err_cm_valid": 1.4731567365157734,
+   "cube_pos_err_cm_all": 1.4731567365157734,
+   "tcp_pos_err_cm_valid": 4.720009302637257,
+   "tcp_pos_err_cm_all": 4.720009302637257,
+   "cube_rot_err_deg_valid": 12.777915003417013,
+   "cube_motion_true_cm": 11.472460788037441,
+   "cube_motion_label_cm": 9.252414900720787
+  },
+  "636": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.9935817805383023,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.0944847774680506,
+   "cube_pos_err_cm_valid": 1.1973186529085993,
+   "cube_pos_err_cm_all": 1.1973186529085993,
+   "tcp_pos_err_cm_valid": 2.5113805131866864,
+   "tcp_pos_err_cm_all": 2.5113805131866864,
+   "cube_rot_err_deg_valid": 15.570994248964118,
+   "cube_motion_true_cm": 11.297114946249772,
+   "cube_motion_label_cm": 11.612386044144724
+  },
+  "637": {
+   "camera": "cam_2",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.43737373737373736,
+    "cam_1": 0.36955223880597016,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.8961978327926086,
+   "cube_pos_err_cm_valid": 1.6224801939325326,
+   "cube_pos_err_cm_all": 1.6224801939325326,
+   "tcp_pos_err_cm_valid": 5.885439831661456,
+   "tcp_pos_err_cm_all": 5.885439831661456,
+   "cube_rot_err_deg_valid": 21.022036442810382,
+   "cube_motion_true_cm": 11.041521933901771,
+   "cube_motion_label_cm": 12.048979103891815
+  },
+  "638": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.360716456020745,
+   "cube_pos_err_cm_valid": 1.861026065990793,
+   "cube_pos_err_cm_all": 1.861026065990793,
+   "tcp_pos_err_cm_valid": 3.9257048885597374,
+   "tcp_pos_err_cm_all": 3.9257048885597374,
+   "cube_rot_err_deg_valid": 22.14453197012343,
+   "cube_motion_true_cm": 10.515583880362552,
+   "cube_motion_label_cm": 12.679482511793324
+  },
+  "639": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.6174841772151899
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.6508233877932976,
+   "cube_pos_err_cm_valid": 1.0823778748111827,
+   "cube_pos_err_cm_all": 1.0823778748111827,
+   "tcp_pos_err_cm_valid": 1.8623081719734131,
+   "tcp_pos_err_cm_all": 1.8623081719734131,
+   "cube_rot_err_deg_valid": 22.894290094739784,
+   "cube_motion_true_cm": 11.031323484836705,
+   "cube_motion_label_cm": 10.892819714310196
+  },
+  "640": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.9991582491582491,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.7361200815167916,
+   "cube_pos_err_cm_valid": 2.4024728875509584,
+   "cube_pos_err_cm_all": 2.4024728875509584,
+   "tcp_pos_err_cm_valid": 5.808884278567715,
+   "tcp_pos_err_cm_all": 5.808884278567715,
+   "cube_rot_err_deg_valid": 20.568587958992477,
+   "cube_motion_true_cm": 10.823336415090955,
+   "cube_motion_label_cm": 14.396175664372013
+  },
+  "641": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 3.0344854465104856,
+   "cube_pos_err_cm_valid": 1.176786726151237,
+   "cube_pos_err_cm_all": 1.176786726151237,
+   "tcp_pos_err_cm_valid": 9.637378917519388,
+   "tcp_pos_err_cm_all": 9.637378917519388,
+   "cube_rot_err_deg_valid": 24.870685654525936,
+   "cube_motion_true_cm": 10.711872451591663,
+   "cube_motion_label_cm": 10.930587890295197
+  },
+  "642": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.9961117002474372
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.4073245044584313,
+   "cube_pos_err_cm_valid": 1.5321292699240634,
+   "cube_pos_err_cm_all": 1.5321292699240634,
+   "tcp_pos_err_cm_valid": 8.322771053882825,
+   "tcp_pos_err_cm_all": 8.322771053882825,
+   "cube_rot_err_deg_valid": 14.294918953093745,
+   "cube_motion_true_cm": 10.628336343770478,
+   "cube_motion_label_cm": 12.319684596014774
+  },
+  "643": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.0133136083341436,
+   "cube_pos_err_cm_valid": 1.7579425304888416,
+   "cube_pos_err_cm_all": 1.7579425304888416,
+   "tcp_pos_err_cm_valid": 7.773119934840234,
+   "tcp_pos_err_cm_all": 7.773119934840234,
+   "cube_rot_err_deg_valid": 29.0041842839137,
+   "cube_motion_true_cm": 10.942455056130935,
+   "cube_motion_label_cm": 12.672630646126933
+  },
+  "644": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.3663081127809775,
+   "cube_pos_err_cm_valid": 1.2389988779725523,
+   "cube_pos_err_cm_all": 1.2389988779725523,
+   "tcp_pos_err_cm_valid": 5.113234010846252,
+   "tcp_pos_err_cm_all": 5.113234010846252,
+   "cube_rot_err_deg_valid": 28.979624811484136,
+   "cube_motion_true_cm": 10.196469063475345,
+   "cube_motion_label_cm": 9.030917434497146
+  },
+  "645": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.9700421727003563,
+   "cube_pos_err_cm_valid": 1.524877177186045,
+   "cube_pos_err_cm_all": 1.524877177186045,
+   "tcp_pos_err_cm_valid": 4.9921849073700155,
+   "tcp_pos_err_cm_all": 4.9921849073700155,
+   "cube_rot_err_deg_valid": 18.791865577504,
+   "cube_motion_true_cm": 11.240785002642886,
+   "cube_motion_label_cm": 13.17926564614272
+  },
+  "646": {
+   "camera": "cam_2",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.646050214329455,
+    "cam_1": 0.9665101721439749,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.4809762369820816,
+   "cube_pos_err_cm_valid": 0.7753121568483697,
+   "cube_pos_err_cm_all": 0.7753121568483697,
+   "tcp_pos_err_cm_valid": 4.446759021727737,
+   "tcp_pos_err_cm_all": 4.446759021727737,
+   "cube_rot_err_deg_valid": 13.477357941278273,
+   "cube_motion_true_cm": 11.590796880947927,
+   "cube_motion_label_cm": 10.442321233136449
+  },
+  "647": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.5654824469203279,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 3.0531993399818993,
+   "cube_pos_err_cm_valid": 1.034723395235508,
+   "cube_pos_err_cm_all": 1.034723395235508,
+   "tcp_pos_err_cm_valid": 6.492926621652161,
+   "tcp_pos_err_cm_all": 6.492926621652161,
+   "cube_rot_err_deg_valid": 18.39789880462062,
+   "cube_motion_true_cm": 10.747371276021939,
+   "cube_motion_label_cm": 11.362466178759718
+  },
+  "648": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.7180670228266148
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.374627653891804,
+   "cube_pos_err_cm_valid": 2.0556412788447584,
+   "cube_pos_err_cm_all": 2.0556412788447584,
+   "tcp_pos_err_cm_valid": 5.053226825433597,
+   "tcp_pos_err_cm_all": 5.053226825433597,
+   "cube_rot_err_deg_valid": 21.91587319560036,
+   "cube_motion_true_cm": 10.708310761305734,
+   "cube_motion_label_cm": 11.84979847742663
+  },
+  "649": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.661096256684492,
+    "cam_1": 1.0,
+    "cam_2": 0.5487967914438503
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.120945312971553,
+   "cube_pos_err_cm_valid": 2.8477132110243577,
+   "cube_pos_err_cm_all": 2.8477132110243577,
+   "tcp_pos_err_cm_valid": 5.070035966544341,
+   "tcp_pos_err_cm_all": 5.070035966544341,
+   "cube_rot_err_deg_valid": 36.322003268001446,
+   "cube_motion_true_cm": 11.272692615793382,
+   "cube_motion_label_cm": 15.48089316003318
+  },
+  "650": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.6042790406791214,
+   "cube_pos_err_cm_valid": 1.5611293947208758,
+   "cube_pos_err_cm_all": 1.5611293947208758,
+   "tcp_pos_err_cm_valid": 3.9601922357522374,
+   "tcp_pos_err_cm_all": 3.9601922357522374,
+   "cube_rot_err_deg_valid": 25.491870679846205,
+   "cube_motion_true_cm": 11.056659312407662,
+   "cube_motion_label_cm": 11.848871389623476
+  },
+  "651": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.1774661185043638,
+   "cube_pos_err_cm_valid": 1.7310710235690976,
+   "cube_pos_err_cm_all": 1.7310710235690976,
+   "tcp_pos_err_cm_valid": 3.7512189543069803,
+   "tcp_pos_err_cm_all": 3.7512189543069803,
+   "cube_rot_err_deg_valid": 25.850147116367857,
+   "cube_motion_true_cm": 11.365935192667626,
+   "cube_motion_label_cm": 9.493489101399778
+  },
+  "652": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.2234458049854766,
+   "cube_pos_err_cm_valid": 1.4572908272780025,
+   "cube_pos_err_cm_all": 1.4572908272780025,
+   "tcp_pos_err_cm_valid": 3.4529237293433064,
+   "tcp_pos_err_cm_all": 3.4529237293433064,
+   "cube_rot_err_deg_valid": 32.14751803378329,
+   "cube_motion_true_cm": 11.131096913225463,
+   "cube_motion_label_cm": 11.025524538872657
+  },
+  "653": {
+   "camera": "cam_2",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.6887254901960784,
+    "cam_1": 0.6359300476947536,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.843872560913526,
+   "cube_pos_err_cm_valid": 1.2523332872146176,
+   "cube_pos_err_cm_all": 1.2523332872146176,
+   "tcp_pos_err_cm_valid": 5.372853911596241,
+   "tcp_pos_err_cm_all": 5.372853911596241,
+   "cube_rot_err_deg_valid": 13.780520616086484,
+   "cube_motion_true_cm": 11.558136371060389,
+   "cube_motion_label_cm": 10.073301756605435
+  },
+  "654": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.9066177889253328,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.0784254300663085,
+   "cube_pos_err_cm_valid": 1.2237441739500052,
+   "cube_pos_err_cm_all": 1.2237441739500052,
+   "tcp_pos_err_cm_valid": 3.530725664338733,
+   "tcp_pos_err_cm_all": 3.530725664338733,
+   "cube_rot_err_deg_valid": 19.983415067007382,
+   "cube_motion_true_cm": 11.236453397946093,
+   "cube_motion_label_cm": 11.921911186183792
+  },
+  "655": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.0050970614399128,
+   "cube_pos_err_cm_valid": 1.1651693828624012,
+   "cube_pos_err_cm_all": 1.1651693828624012,
+   "tcp_pos_err_cm_valid": 4.246169973578248,
+   "tcp_pos_err_cm_all": 4.246169973578248,
+   "cube_rot_err_deg_valid": 11.28122616134331,
+   "cube_motion_true_cm": 10.479092411304201,
+   "cube_motion_label_cm": 11.7715608871959
+  },
+  "656": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.0512515593136325,
+   "cube_pos_err_cm_valid": 0.9234182910470973,
+   "cube_pos_err_cm_all": 0.9234182910470973,
+   "tcp_pos_err_cm_valid": 10.917018156966444,
+   "tcp_pos_err_cm_all": 10.917018156966444,
+   "cube_rot_err_deg_valid": 24.32877217103357,
+   "cube_motion_true_cm": 11.328448928853835,
+   "cube_motion_label_cm": 10.338477558221399
+  },
+  "657": {
+   "camera": "cam_2",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.8926195755464048,
+    "cam_1": 0.9910714285714286,
+    "cam_2": 0.9993506493506493
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.212151389514212,
+   "cube_pos_err_cm_valid": 1.013011975711298,
+   "cube_pos_err_cm_all": 1.013011975711298,
+   "tcp_pos_err_cm_valid": 6.545530894407498,
+   "tcp_pos_err_cm_all": 6.545530894407498,
+   "cube_rot_err_deg_valid": 12.121054841833322,
+   "cube_motion_true_cm": 10.972709019066764,
+   "cube_motion_label_cm": 11.916790623906452
+  },
+  "658": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.965018656716418,
+    "cam_2": 0.8369063772048847
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.2286637375101606,
+   "cube_pos_err_cm_valid": 1.3468900567007698,
+   "cube_pos_err_cm_all": 1.3468900567007698,
+   "tcp_pos_err_cm_valid": 5.771550782723039,
+   "tcp_pos_err_cm_all": 5.771550782723039,
+   "cube_rot_err_deg_valid": 35.20989748805765,
+   "cube_motion_true_cm": 10.60168611815252,
+   "cube_motion_label_cm": 7.792780220921822
+  },
+  "659": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.4715989046631475,
+   "cube_pos_err_cm_valid": 1.5151956707196235,
+   "cube_pos_err_cm_all": 1.5151956707196235,
+   "tcp_pos_err_cm_valid": 3.01318952649669,
+   "tcp_pos_err_cm_all": 3.01318952649669,
+   "cube_rot_err_deg_valid": 15.185838171627978,
+   "cube_motion_true_cm": 11.180323910487369,
+   "cube_motion_label_cm": 13.420106929261749
+  },
+  "660": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.6048741536452291,
+   "cube_pos_err_cm_valid": 1.6928196402487599,
+   "cube_pos_err_cm_all": 1.6928196402487599,
+   "tcp_pos_err_cm_valid": 3.534427661581565,
+   "tcp_pos_err_cm_all": 3.534427661581565,
+   "cube_rot_err_deg_valid": 24.24432425394186,
+   "cube_motion_true_cm": 11.375512787270491,
+   "cube_motion_label_cm": 12.157048978861432
+  },
+  "661": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.6562360569533636,
+   "cube_pos_err_cm_valid": 1.5496572806112268,
+   "cube_pos_err_cm_all": 1.5496572806112268,
+   "tcp_pos_err_cm_valid": 3.6859588721611907,
+   "tcp_pos_err_cm_all": 3.6859588721611907,
+   "cube_rot_err_deg_valid": 34.117626119152106,
+   "cube_motion_true_cm": 11.313244501288954,
+   "cube_motion_label_cm": 9.973680191656923
+  },
+  "662": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.3924531093623198,
+   "cube_pos_err_cm_valid": 0.9750811283581774,
+   "cube_pos_err_cm_all": 0.9750811283581774,
+   "tcp_pos_err_cm_valid": 3.6424671825909356,
+   "tcp_pos_err_cm_all": 3.6424671825909356,
+   "cube_rot_err_deg_valid": 22.78275630852499,
+   "cube_motion_true_cm": 10.913278819236307,
+   "cube_motion_label_cm": 9.438880126083255
+  },
+  "663": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.608376940507669,
+   "cube_pos_err_cm_valid": 1.8100117687702453,
+   "cube_pos_err_cm_all": 1.8100117687702453,
+   "tcp_pos_err_cm_valid": 3.633068449804006,
+   "tcp_pos_err_cm_all": 3.633068449804006,
+   "cube_rot_err_deg_valid": 32.725203686686925,
+   "cube_motion_true_cm": 11.060634101499115,
+   "cube_motion_label_cm": 11.818704319128166
+  },
+  "664": {
+   "camera": "cam_2",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.698868778280543,
+    "cam_1": 0.6955863808322825,
+    "cam_2": 0.8511082138200782
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 0.9846153846153847,
+   "similarity_scale": 2.1462812601655084,
+   "cube_pos_err_cm_valid": 1.0891687635882406,
+   "cube_pos_err_cm_all": 1.1289707475000743,
+   "tcp_pos_err_cm_valid": 5.460023330437106,
+   "tcp_pos_err_cm_all": 5.512167065394335,
+   "cube_rot_err_deg_valid": 15.132579143364152,
+   "cube_motion_true_cm": 11.338224227094297,
+   "cube_motion_label_cm": 10.4650515472236
+  },
+  "665": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.9051808406647116,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 0.8599303520013065,
+   "cube_pos_err_cm_valid": 0.662798780897573,
+   "cube_pos_err_cm_all": 0.662798780897573,
+   "tcp_pos_err_cm_valid": 4.000604714650563,
+   "tcp_pos_err_cm_all": 4.000604714650563,
+   "cube_rot_err_deg_valid": 23.11135314899648,
+   "cube_motion_true_cm": 11.150510733068595,
+   "cube_motion_label_cm": 11.138268434884594
+  },
+  "666": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.141086916235027,
+   "cube_pos_err_cm_valid": 0.9284041563110483,
+   "cube_pos_err_cm_all": 0.9284041563110483,
+   "tcp_pos_err_cm_valid": 3.673685513740654,
+   "tcp_pos_err_cm_all": 3.673685513740654,
+   "cube_rot_err_deg_valid": 13.936875921418565,
+   "cube_motion_true_cm": 11.123273377601478,
+   "cube_motion_label_cm": 11.096788866979336
+  },
+  "667": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.8455882352941176,
+    "cam_2": 0.7301470588235294
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.5312542276098131,
+   "cube_pos_err_cm_valid": 1.0180924980013355,
+   "cube_pos_err_cm_all": 1.0180924980013355,
+   "tcp_pos_err_cm_valid": 2.7681530450145657,
+   "tcp_pos_err_cm_all": 2.7681530450145657,
+   "cube_rot_err_deg_valid": 11.570430237209587,
+   "cube_motion_true_cm": 11.25811425811178,
+   "cube_motion_label_cm": 10.428209984633991
+  },
+  "668": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.5484396200814111,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 0.9166000685556208,
+   "cube_pos_err_cm_valid": 0.4579836620002781,
+   "cube_pos_err_cm_all": 0.4579836620002781,
+   "tcp_pos_err_cm_valid": 3.760719828989788,
+   "tcp_pos_err_cm_all": 3.760719828989788,
+   "cube_rot_err_deg_valid": 11.774872587840493,
+   "cube_motion_true_cm": 11.207139977026022,
+   "cube_motion_label_cm": 10.787266888223362
+  },
+  "669": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.6134771375599464,
+   "cube_pos_err_cm_valid": 0.7736063816999346,
+   "cube_pos_err_cm_all": 0.7736063816999346,
+   "tcp_pos_err_cm_valid": 11.25828518507918,
+   "tcp_pos_err_cm_all": 11.25828518507918,
+   "cube_rot_err_deg_valid": 7.569892395065478,
+   "cube_motion_true_cm": 11.32353342714339,
+   "cube_motion_label_cm": 9.415357841982143
+  },
+  "670": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.6692876965772433,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.542962182084741,
+   "cube_pos_err_cm_valid": 2.515818966920062,
+   "cube_pos_err_cm_all": 2.515818966920062,
+   "tcp_pos_err_cm_valid": 7.091380796775798,
+   "tcp_pos_err_cm_all": 7.091380796775798,
+   "cube_rot_err_deg_valid": 10.566979432416012,
+   "cube_motion_true_cm": 10.652620152061724,
+   "cube_motion_label_cm": 14.76875430262915
+  },
+  "671": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.8617683686176837,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.8148536766652708,
+   "cube_pos_err_cm_valid": 2.3006396460451746,
+   "cube_pos_err_cm_all": 2.3006396460451746,
+   "tcp_pos_err_cm_valid": 5.175936427864125,
+   "tcp_pos_err_cm_all": 5.175936427864125,
+   "cube_rot_err_deg_valid": 32.66306402545319,
+   "cube_motion_true_cm": 11.127705813481821,
+   "cube_motion_label_cm": 11.959171918617765
+  },
+  "672": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.9980902363332538,
+    "cam_1": 0.6889506050386828,
+    "cam_2": 0.8254745866503368
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.0223265943414737,
+   "cube_pos_err_cm_valid": 1.6573898290775537,
+   "cube_pos_err_cm_all": 1.6573898290775537,
+   "tcp_pos_err_cm_valid": 2.5015482802739633,
+   "tcp_pos_err_cm_all": 2.5015482802739633,
+   "cube_rot_err_deg_valid": 10.618118080595657,
+   "cube_motion_true_cm": 11.67476476473474,
+   "cube_motion_label_cm": 13.103995256070625
+  },
+  "673": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.9986622073578595,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.8365950830255695,
+   "cube_pos_err_cm_valid": 1.3991216890497067,
+   "cube_pos_err_cm_all": 1.3991216890497067,
+   "tcp_pos_err_cm_valid": 5.905209966519534,
+   "tcp_pos_err_cm_all": 5.905209966519534,
+   "cube_rot_err_deg_valid": 21.989825772072518,
+   "cube_motion_true_cm": 11.03230311272229,
+   "cube_motion_label_cm": 11.110364052274134
+  },
+  "674": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.1144964126872074,
+   "cube_pos_err_cm_valid": 0.8109882703183859,
+   "cube_pos_err_cm_all": 0.8109882703183859,
+   "tcp_pos_err_cm_valid": 4.791359856931776,
+   "tcp_pos_err_cm_all": 4.791359856931776,
+   "cube_rot_err_deg_valid": 14.85647210733371,
+   "cube_motion_true_cm": 10.787717317697775,
+   "cube_motion_label_cm": 10.172210231676921
+  },
+  "675": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.5721670802315963,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.6763690039662928,
+   "cube_pos_err_cm_valid": 1.955202855908257,
+   "cube_pos_err_cm_all": 1.955202855908257,
+   "tcp_pos_err_cm_valid": 4.497613822498051,
+   "tcp_pos_err_cm_all": 4.497613822498051,
+   "cube_rot_err_deg_valid": 57.737302392356796,
+   "cube_motion_true_cm": 11.162744772488507,
+   "cube_motion_label_cm": 8.38082053719157
+  },
+  "676": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.999023199023199,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 0.8593617637953116,
+   "cube_pos_err_cm_valid": 0.5986014003321933,
+   "cube_pos_err_cm_all": 0.5986014003321933,
+   "tcp_pos_err_cm_valid": 4.7509878186916135,
+   "tcp_pos_err_cm_all": 4.7509878186916135,
+   "cube_rot_err_deg_valid": 8.065648009329625,
+   "cube_motion_true_cm": 11.211389174738526,
+   "cube_motion_label_cm": 11.488824191542436
+  },
+  "677": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.278396633816092,
+   "cube_pos_err_cm_valid": 1.870151266261959,
+   "cube_pos_err_cm_all": 1.870151266261959,
+   "tcp_pos_err_cm_valid": 1.424635450804407,
+   "tcp_pos_err_cm_all": 1.424635450804407,
+   "cube_rot_err_deg_valid": 36.094948935867684,
+   "cube_motion_true_cm": 11.505493406989777,
+   "cube_motion_label_cm": 12.172822796289099
+  },
+  "678": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 0.8222220815882176,
+   "cube_pos_err_cm_valid": 0.9417371979863078,
+   "cube_pos_err_cm_all": 0.9417371979863078,
+   "tcp_pos_err_cm_valid": 3.1113627918431166,
+   "tcp_pos_err_cm_all": 3.1113627918431166,
+   "cube_rot_err_deg_valid": 21.12137502361636,
+   "cube_motion_true_cm": 11.471315227532841,
+   "cube_motion_label_cm": 10.98276050740644
+  },
+  "679": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.7751710654936461,
+    "cam_1": 0.4961519961519962,
+    "cam_2": 0.6578442654392022
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 0.9545454545454546,
+   "similarity_scale": 1.6811173572758882,
+   "cube_pos_err_cm_valid": 0.7511662813224202,
+   "cube_pos_err_cm_all": 0.7713579787429241,
+   "tcp_pos_err_cm_valid": 4.553640656029835,
+   "tcp_pos_err_cm_all": 4.675331903512417,
+   "cube_rot_err_deg_valid": 17.668103474828357,
+   "cube_motion_true_cm": 11.051136785849447,
+   "cube_motion_label_cm": 9.571417465897719
+  },
+  "680": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 0.9987341772151899,
+    "cam_2": 0.9973549971660683
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.8685515259286078,
+   "cube_pos_err_cm_valid": 1.1675357985125192,
+   "cube_pos_err_cm_all": 1.1675357985125192,
+   "tcp_pos_err_cm_valid": 3.0599265712627606,
+   "tcp_pos_err_cm_all": 3.0599265712627606,
+   "cube_rot_err_deg_valid": 22.450444015957316,
+   "cube_motion_true_cm": 10.932839305881064,
+   "cube_motion_label_cm": 12.233390625992397
+  },
+  "681": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.9548751007252216,
+    "cam_2": 0.7586431833007176
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.1546785969372706,
+   "cube_pos_err_cm_valid": 1.2217146364074936,
+   "cube_pos_err_cm_all": 1.2217146364074936,
+   "tcp_pos_err_cm_valid": 8.823463086511017,
+   "tcp_pos_err_cm_all": 8.823463086511017,
+   "cube_rot_err_deg_valid": 17.54325559242338,
+   "cube_motion_true_cm": 11.60098168682748,
+   "cube_motion_label_cm": 9.599725904798467
+  },
+  "682": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.8053731343283582,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.0553416628523737,
+   "cube_pos_err_cm_valid": 1.6715411900234443,
+   "cube_pos_err_cm_all": 1.6715411900234443,
+   "tcp_pos_err_cm_valid": 4.425339155176444,
+   "tcp_pos_err_cm_all": 4.425339155176444,
+   "cube_rot_err_deg_valid": 27.791833873235955,
+   "cube_motion_true_cm": 11.5130674777875,
+   "cube_motion_label_cm": 11.60826511271936
+  },
+  "683": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.7056621414551407,
+   "cube_pos_err_cm_valid": 1.921787254861261,
+   "cube_pos_err_cm_all": 1.921787254861261,
+   "tcp_pos_err_cm_valid": 2.5918522592118705,
+   "tcp_pos_err_cm_all": 2.5918522592118705,
+   "cube_rot_err_deg_valid": 18.266322826562657,
+   "cube_motion_true_cm": 11.00615010771796,
+   "cube_motion_label_cm": 13.48794165691328
+  },
+  "684": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.34176727552159,
+   "cube_pos_err_cm_valid": 2.652177646179693,
+   "cube_pos_err_cm_all": 2.652177646179693,
+   "tcp_pos_err_cm_valid": 2.3838269355844153,
+   "tcp_pos_err_cm_all": 2.3838269355844153,
+   "cube_rot_err_deg_valid": 27.06034755956882,
+   "cube_motion_true_cm": 11.350259795642723,
+   "cube_motion_label_cm": 12.855287342388788
+  },
+  "685": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.483428889219109,
+   "cube_pos_err_cm_valid": 1.4535574356523313,
+   "cube_pos_err_cm_all": 1.4535574356523313,
+   "tcp_pos_err_cm_valid": 3.7051353648096,
+   "tcp_pos_err_cm_all": 3.7051353648096,
+   "cube_rot_err_deg_valid": 18.87255410866354,
+   "cube_motion_true_cm": 11.25459895108091,
+   "cube_motion_label_cm": 12.186136789208737
+  },
+  "686": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.6703041560250754,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.3922938537557012,
+   "cube_pos_err_cm_valid": 0.9975128291269959,
+   "cube_pos_err_cm_all": 0.9975128291269959,
+   "tcp_pos_err_cm_valid": 6.190114003575047,
+   "tcp_pos_err_cm_all": 6.190114003575047,
+   "cube_rot_err_deg_valid": 31.789283445572245,
+   "cube_motion_true_cm": 11.304920381183226,
+   "cube_motion_label_cm": 10.228996049466204
+  },
+  "687": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.202209136044432,
+   "cube_pos_err_cm_valid": 4.515438372500288,
+   "cube_pos_err_cm_all": 4.515438372500288,
+   "tcp_pos_err_cm_valid": 5.425512848539926,
+   "tcp_pos_err_cm_all": 5.425512848539926,
+   "cube_rot_err_deg_valid": 12.13779934773828,
+   "cube_motion_true_cm": 10.89196410546352,
+   "cube_motion_label_cm": 9.216564405628137
+  },
+  "688": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.6865641025641026
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.4458767652742321,
+   "cube_pos_err_cm_valid": 1.7722190705543812,
+   "cube_pos_err_cm_all": 1.7722190705543812,
+   "tcp_pos_err_cm_valid": 2.728643041006056,
+   "tcp_pos_err_cm_all": 2.728643041006056,
+   "cube_rot_err_deg_valid": 30.121959906550178,
+   "cube_motion_true_cm": 11.543752398171812,
+   "cube_motion_label_cm": 9.393301868749074
+  },
+  "689": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.4713541666666667,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.630179505253001,
+   "cube_pos_err_cm_valid": 1.7729881192162198,
+   "cube_pos_err_cm_all": 1.7729881192162198,
+   "tcp_pos_err_cm_valid": 5.895248529836487,
+   "tcp_pos_err_cm_all": 5.895248529836487,
+   "cube_rot_err_deg_valid": 10.252652600905325,
+   "cube_motion_true_cm": 11.013014235103839,
+   "cube_motion_label_cm": 13.140249168845102
+  },
+  "690": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 0.22413470539082242,
+   "cube_pos_err_cm_valid": 12.200144971736101,
+   "cube_pos_err_cm_all": 12.200144971736101,
+   "tcp_pos_err_cm_valid": 8.049144935372071,
+   "tcp_pos_err_cm_all": 8.049144935372071,
+   "cube_rot_err_deg_valid": 39.755759177691914,
+   "cube_motion_true_cm": 11.118167096472765,
+   "cube_motion_label_cm": 1.113705275911519
+  },
+  "691": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.2261530932952243,
+   "cube_pos_err_cm_valid": 1.4664544106116986,
+   "cube_pos_err_cm_all": 1.4664544106116986,
+   "tcp_pos_err_cm_valid": 4.723858267507019,
+   "tcp_pos_err_cm_all": 4.723858267507019,
+   "cube_rot_err_deg_valid": 12.41268137168403,
+   "cube_motion_true_cm": 10.569458422498688,
+   "cube_motion_label_cm": 11.400692372732644
+  },
+  "692": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.4017953530997205,
+   "cube_pos_err_cm_valid": 1.5072845996426576,
+   "cube_pos_err_cm_all": 1.5072845996426576,
+   "tcp_pos_err_cm_valid": 3.2814997975217484,
+   "tcp_pos_err_cm_all": 3.2814997975217484,
+   "cube_rot_err_deg_valid": 26.28615399344712,
+   "cube_motion_true_cm": 11.363540369762369,
+   "cube_motion_label_cm": 7.6440741926647595
+  },
+  "693": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.960089522942574,
+   "cube_pos_err_cm_valid": 1.0353053011660724,
+   "cube_pos_err_cm_all": 1.0353053011660724,
+   "tcp_pos_err_cm_valid": 4.4236466142259685,
+   "tcp_pos_err_cm_all": 4.4236466142259685,
+   "cube_rot_err_deg_valid": 13.213734669820333,
+   "cube_motion_true_cm": 11.14836721781947,
+   "cube_motion_label_cm": 9.915765243229087
+  },
+  "694": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 0.8476794111633613
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.420140784662854,
+   "cube_pos_err_cm_valid": 1.2980617432145025,
+   "cube_pos_err_cm_all": 1.2980617432145025,
+   "tcp_pos_err_cm_valid": 3.4788203676773897,
+   "tcp_pos_err_cm_all": 3.4788203676773897,
+   "cube_rot_err_deg_valid": 11.955778213055355,
+   "cube_motion_true_cm": 10.646158839679003,
+   "cube_motion_label_cm": 10.472151658203725
+  },
+  "695": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.6737802031340399,
+   "cube_pos_err_cm_valid": 2.2317537591010175,
+   "cube_pos_err_cm_all": 2.2317537591010175,
+   "tcp_pos_err_cm_valid": 7.261467563500053,
+   "tcp_pos_err_cm_all": 7.261467563500053,
+   "cube_rot_err_deg_valid": 25.288372647919815,
+   "cube_motion_true_cm": 11.289258954702124,
+   "cube_motion_label_cm": 11.605916965689337
+  },
+  "696": {
+   "camera": "cam_1",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 0.932,
+    "cam_1": 1.0,
+    "cam_2": 0.6216517857142857
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 0.9678123945355076,
+   "cube_pos_err_cm_valid": 1.6420500627445584,
+   "cube_pos_err_cm_all": 1.6420500627445584,
+   "tcp_pos_err_cm_valid": 5.078957552816436,
+   "tcp_pos_err_cm_all": 5.078957552816436,
+   "cube_rot_err_deg_valid": 21.945468379238687,
+   "cube_motion_true_cm": 10.494228471265936,
+   "cube_motion_label_cm": 11.699544396789289
+  },
+  "697": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 2.2898075614187334,
+   "cube_pos_err_cm_valid": 2.2760653309124805,
+   "cube_pos_err_cm_all": 2.2760653309124805,
+   "tcp_pos_err_cm_valid": 3.8076347415205722,
+   "tcp_pos_err_cm_all": 3.8076347415205722,
+   "cube_rot_err_deg_valid": 18.755801433794232,
+   "cube_motion_true_cm": 11.154638314969246,
+   "cube_motion_label_cm": 14.369513042358822
+  },
+  "698": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.3810863724291964,
+   "cube_pos_err_cm_valid": 1.2154204710843768,
+   "cube_pos_err_cm_all": 1.2154204710843768,
+   "tcp_pos_err_cm_valid": 4.375960539342117,
+   "tcp_pos_err_cm_all": 4.375960539342117,
+   "cube_rot_err_deg_valid": 24.104446099442015,
+   "cube_motion_true_cm": 11.353116705992257,
+   "cube_motion_label_cm": 9.09877272098889
+  },
+  "699": {
+   "camera": "cam_0",
+   "fix": "gapsim",
+   "predicted_cube_visibility": {
+    "cam_0": 1.0,
+    "cam_1": 1.0,
+    "cam_2": 1.0
+   },
+   "tracks_dropped": 0,
+   "valid_frac": 1.0,
+   "similarity_scale": 1.8786895349682495,
+   "cube_pos_err_cm_valid": 1.7792353714887845,
+   "cube_pos_err_cm_all": 1.7792353714887845,
+   "tcp_pos_err_cm_valid": 10.198504682268855,
+   "tcp_pos_err_cm_all": 10.198504682268855,
+   "cube_rot_err_deg_valid": 31.38608231034902,
+   "cube_motion_true_cm": 11.111465318600315,
+   "cube_motion_label_cm": 9.770870152925678
+  }
+ }
+}

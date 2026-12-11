@@ -61,8 +61,8 @@ def stats(policy, method, n=N_MAIN, seeds=None, key="success_once", base="robot"
 
 
 LONG = "-steps3000"            # main conditions retrained with three times the training steps
-REPAIRS = [("plane", "Plane", "cube from 2D tracks on the table plane"), ("flat", "Flat", "cube height held at its start"),
-           ("arm", "Arm", "aligned on the gripper over the whole video"), ("simall", "Simall", "oracle alignment over the whole video")]
+REPAIRS = [("plane", "Plane", "cube from 2D tracks on the table plane"), ("flat", "Flat", "object height held at its start"),
+           ("arm", "Arm", "similarity fitted on the gripper, all frames"), ("simall", "Simall", "oracle similarity, all frames")]
 
 
 def diagnosis(task=""):
@@ -268,9 +268,9 @@ def gain(s):
     return f"${s['gain']:+.0f} \\pm {s['gain_sem']:.0f}$ & {s['better']}/{s['n']}"
 
 
-def table(caption, label, colspec, head, rows, star=False):
-    env = "table*" if star else "table"
-    return (HEADER + f"\\begin{{{env}}}[t]\n\\centering\n\\small\n\\caption{{{caption}}}\n\\label{{{label}}}\n"
+def table(caption, label, colspec, head, rows, star=False, sep=None):
+    env = "table*" if star else "table"; tight = f"\\setlength{{\\tabcolsep}}{{{sep}}}\n" if sep else ""
+    return (HEADER + f"\\begin{{{env}}}[t]\n\\centering\n\\small\n{tight}\\caption{{{caption}}}\n\\label{{{label}}}\n"
             f"\\begin{{tabular}}{{{colspec}}}\n\\toprule\n{head} \\\\\n\\midrule\n" + "\n".join(rows)
             + f"\n\\bottomrule\n\\end{{tabular}}\n\\end{{{env}}}\n")
 
@@ -279,9 +279,9 @@ def main_table(policy, labels):
     def row(name, method):
         s = stats(policy, method)
         return f"{name} & {pm(s)} & " + (gain(s) if method != "robot" else "-- & --") + r" \\"
-    rows = [row("Robot demonstrations only", "robot"), row("+ true 3D labels (300)", "gtB"), row("+ shuffled labels (300)", "gtB-shuffled"),
-            r"\midrule", row("+ true 3D labels (100)", "gtB-v100"), row("+ reconstructed, true depth", "reconB-rgbd-v100"),
-            row("+ reconstructed, RGB only", "reconB-rgb-v100")]
+    rows = [row("Robot demos only", "robot"), row("+ true 3D labels (300)", "gtB"), row("+ shuffled labels (300)", "gtB-shuffled"),
+            r"\midrule", row("+ true 3D labels (100)", "gtB-v100"), row("+ recon., true depth", "reconB-rgbd-v100"),
+            row("+ recon., RGB only", "reconB-rgb-v100")]
     n = stats(policy, "robot")["n"]
     cap = (f"PushCube success (\\%) with {N_MAIN} robot demonstrations, mean $\\pm$ s.d.\\ over {n} seeds, 100 held-out episodes each. "
            "Labels come from the number of action-free demonstrations in brackets. Gain is the paired difference to robot-only training "
@@ -356,9 +356,9 @@ def repair_table(policy, labels):
     def row(name, lab, method):
         d, st = D[lab], stats(policy, method)
         return (f"{name} & {d['err_cm']['p50']:.1f} & {d['travel_ratio']['p50']:.2f} & {d['up_drift_cm']['p50']:+.1f} & {pm(st)} & {gain(st)} \\\\")
-    rows = [row("RGB only (aligned on the first frame)", "rgb", "reconB-rgb-v100")]
-    rows += [row("RGB only, " + text, "rgb" + fix, f"reconB-rgb{fix}-v100") for fix, _, text in REPAIRS[1:] if (f"reconB-rgb{fix}-v100", N_MAIN) in policy]
-    rows += [r"\midrule", row("RGB only, " + REPAIRS[0][2], "rgbplane", "reconB-rgbplane-v100"), row("True depth and cameras", "rgbd", "reconB-rgbd-v100")]
+    rows = [row("Standard alignment", "rgb", "reconB-rgb-v100")]
+    rows += [row(text[0].upper() + text[1:], "rgb" + fix, f"reconB-rgb{fix}-v100") for fix, _, text in REPAIRS[1:] if (f"reconB-rgb{fix}-v100", N_MAIN) in policy]
+    rows += [r"\midrule", row("Object on the table plane", "rgbplane", "reconB-rgbplane-v100"), row("True depth and cameras", "rgbd", "reconB-rgbd-v100")]
     cap = ("Repairing the RGB-only labels. Cube position error, travel along the push as a fraction of the truth, and upward drift are medians over "
            f"{labels['rgb']['n_demos']} demonstrations; success is at {N_MAIN} robot demonstrations over {stats(policy, 'reconB-rgbplane-v100')['n']} seeds. "
            "The gripper labels are the same RGB-only reconstruction in every row above the last, except for the two alignment variants, which move all points.")
@@ -372,15 +372,15 @@ def anchor_table(policy, labels):
         d = D[lab]; st = stats(policy, method)
         return (f"{name} & {needs} & {d['travel_ratio']['p50']:.2f} & {d['err_cm']['p50']:.1f} & {d['tcp_err_cm']['p50']:.1f} & {pm(st)} & {gain(st)} \\\\")
     have = lambda fix: (f"reconB-rgb{fix}-v100", N_MAIN) in policy and "rgb" + fix in D
-    rows = [row("One similarity for the scene (standard)", "L", "rgb", "reconB-rgb-v100")]
+    rows = [row("One similarity (standard)", "L", "rgb", "reconB-rgb-v100")]
     rows += [row(name, needs, "rgb" + fix, f"reconB-rgb{fix}-v100") for fix, name, needs in (
         ("zscale", "One depth scale, no similarity", "L, P"),
-        ("gapsim", "One similarity, gripper--object depth corrected", "L"),
-        ("objz", "Each object anchored on its own", "L, P"),
-        ("objk", "Each object anchored, true intrinsics", "L, P, K"),
-        ("plane", "Object on the table plane (gripper unchanged)", "L, P, K, T"),
+        ("gapsim", "One similarity, depth gap corrected", "L"),
+        ("objz", "Per object", "L, P"),
+        ("objk", "Per object, true intrinsics", "L, P, K"),
+        ("plane", "Object on the table plane", "L, P, K, T"),
         ("pnpall", "Object and gripper by PnP", "L, P, K"),
-        ("planepnp", "Object on the table plane, gripper by PnP", "L, P, K, T")) if have(fix)]
+        ("planepnp", "Table plane, gripper by PnP", "L, P, K, T")) if have(fix)]
     rows += [r"\midrule", row("True depth and cameras", "depth, P, K", "rgbd", "reconB-rgbd-v100")]
     t = stats(policy, "gtB-v100"); r = stats(policy, "robot")
     cap = ("Placing the RGB-only reconstruction in the robot's frame. All rows above the line use the same RGB-only tracks; only the alignment changes. "
@@ -394,7 +394,7 @@ def anchor_table(policy, labels):
 def depth_table():
     """Where each monocular depth model puts the object and the gripper, with scale fixed on the table (cm)."""
     dm = latest("diagnose-depthmaps_*"); rows = []
-    for model, name in (("front", "SpatialTrackerV2 front end"), ("dav2", "Depth Anything V2"), ("dpro", "Depth Pro")):
+    for model, name in (("front", "Tracker front end"), ("dav2", "Depth Anything V2"), ("dpro", "Depth Pro")):
         if model in dm["models"]:
             sm = dm["models"][model]["summary"]
             rows.append(f"{name} & ${sm['cube_vs_table']['p50']:+.1f}$ & ${sm['hand_vs_table_low']:+.1f}$ & ${sm['hand_vs_table_high']:+.1f}$ & "
@@ -403,7 +403,7 @@ def depth_table():
     cap = (f"Depth maps of three monocular models on the {one['n_videos']} training videos, against true depth. Error in depth (cm; negative = too near the camera) "
            f"when the model's scale is fixed, frame by frame, on the table next to the object: for the object, and for the gripper in the quarter of frames where it is lowest "
            f"(about {sm['height_low_cm']:.0f}\\,cm above the table) and highest (about {sm['height_high_cm']:.0f}\\,cm). Focal: estimated over true focal length.")
-    return table(cap, "tab:depth", "lcccc", r"Depth model & Object & Grip., low & Grip., high & Focal", rows)
+    return table(cap, "tab:depth", "lcccc", r"Depth model & Obj.\ & Grip.\ low & Grip.\ high & Focal", rows, sep="3.5pt")
 
 
 def pickrecon_table(pick, labels_pick):
@@ -717,6 +717,10 @@ def main():
         (TABLES / "steps.tex").write_text(steps_table(policy))
     if pick:
         (TABLES / "pick.tex").write_text(pick_table(pick))
+    n = stats(policy, "robot")["n"]     # every PushCube condition should have all seeds; say so if one does not
+    short = sorted(f"{m} N={k} ({len(v)})" for (m, k), v in policy.items() if k == N_MAIN and len(v) != n)
+    if short:
+        print("  CONDITIONS WITHOUT ALL", n, "SEEDS:", "; ".join(short))
     noise_figure(policy, labels); demos_figure(policy); tracks_figure(); poster_figures()
     print(f"Wrote numbers, 4 tables and 2 figures from {sum(len(v) for v in policy.values())} policy runs.")
 

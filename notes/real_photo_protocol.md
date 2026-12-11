@@ -29,10 +29,10 @@ height, and which photos use the support. Do not crop or edit them (the EXIF foc
 ## What is computed
 1. Camera pose and focal length from the four corners of the paper (known rectangle), cross-checked with EXIF.
 2. True depth of three known points: paper corners (table), the centre of the box's top face, the pen tip.
-3. Estimated depth at the same pixels from each depth model (the tracker's front end, Depth Anything V2,
-   Depth Pro), with scale fixed on the paper.
+3. Estimated depth at the same pixels from Depth Anything V2 and Depth Pro, with scale fixed on the paper.
 4. Reported per model: box error and hand error under the table's scale, in cm and as a fraction of the
-   camera distance. The simulation predicts a small box error and a large, same-signed hand error.
+   camera distance. For these two models the simulation predicts a small box error, a small hand error when
+   the pen tip is on the table, and a hand placed 10 cm or more too far when it is raised on the support.
 
 Either outcome is reported. If real images show no such error, the paper says the effect may be specific to
 rendered video.

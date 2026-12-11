@@ -52,12 +52,13 @@ separately, or using geometry instead of estimated depth, restores the benefit. 
 | RGB tracks, other alignments: zscale / gapsim / objz / objk / plane / pnpall / planepnp | 0.69 / 0.71 / 0.69 / 0.76 / 0.78 / 0.72 / 0.77 | zscale: object off 17 cm, travel 1.13 |
 | mechanism (98 videos) | gap true 17 cm, reconstructed 31 cm; similarity scale 0.61, rot 25 deg; focal x1.14 | gapsim travel 0.99 |
 | depth models, gripper vs table (low / raised) | front -15 / -19 cm; DAv2 -3 / +11; Depth Pro +1 / +15 | object within 4 cm for all |
-| PickCube true labels | 0.47 -> 0.67; 8 cm noise 0.19 | from video: see `paper/tables/pickrecon.tex` |
+| PickCube: robot / true labels / from video: true depth, RGB standard, per object, zscale | 0.47 / 0.67 / 0.60, 0.38, 0.46, 0.30 | same depth-gap error (13 cm); repairs remove the harm, no gain; 8 cm noise 0.19 |
 | side results (appendix) | design C 0.75; 2D tracks 0.63; 2D boxes 0.42; pseudo-actions 0.56-0.72; 3000 steps: same gains | |
 
 ## Next TODOs
 1. Paper restructured around the mechanism and pushed to Overleaf 2026-12-10. User to fix the email placeholder in `paper/main.tex`.
-2. Real footage: `notes/real_photo_protocol.md` (photos by the user; processing code `exp/real_photos.py` not written yet).
+2. Real footage: `notes/real_photo_protocol.md` (photos by the user; `exp/real_photos.py` and `run_depth.py --images` are ready, annotations by hand).
+   Main repo: 19+ local commits not on GitHub (this machine's shell has not accepted GitHub's SSH host key; the user runs `git push`).
 3. See `notes/roadmap.md`: DROID, more depth/4D models, SAM 2 masks, image policy, removing first-frame-layout assumption.
 
 ## Compute rules (no wasted GPU)

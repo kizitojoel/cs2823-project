@@ -8,6 +8,7 @@ Output: <out>/<model>/<ep>/<cam>.npz  with depth (T,h,w) float16 in the model's 
 No evaluation here (exp/diagnose_depthmaps.py). Finished videos are skipped.
 
   sbatch exp/run_depth.sbatch --views results/labels-rgb_<stamp>/metrics.json --models front,dav2,dpro --ep-range 600 625
+  DEPTH_ENV=depthx sbatch exp/run_depth.sbatch --images data/real_photos --out data/real_photos_depth --models dav2,dpro
 """
 import argparse
 import glob
@@ -73,7 +74,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/recon_train"); ap.add_argument("--out", default="data/depth_cache")
     ap.add_argument("--views", default=None, help="labels metrics.json: run only each demo's selected camera")
-    ap.add_argument("--ep-range", type=int, nargs=2, required=True, help="episode ids [a, b)")
+    ap.add_argument("--ep-range", type=int, nargs=2, default=None, help="episode ids [a, b)")
+    ap.add_argument("--images", default=None, help="a folder of photos instead of rendered videos (dav2 / dpro only); one npz per photo")
     ap.add_argument("--cam", default="cam_0,cam_1,cam_2"); ap.add_argument("--models", default="front,dav2,dpro")
     args = ap.parse_args()
     args.data, args.out = os.path.abspath(args.data), os.path.abspath(args.out)
@@ -83,6 +85,14 @@ def main():
             model = Front() if name == "front" else HFDepth(name, 16 if name == "dav2" else 4)
         except Exception:
             print(f"[{name}] could not be loaded, skipped", flush=True); traceback.print_exc(); continue
+        if args.images:   # stand-alone photos, e.g. for exp/real_photos.py
+            for f in sorted(glob.glob(f"{os.path.abspath(args.images)}/*")):
+                im = cv2.imread(f); dst = f"{args.out}/{name}/{os.path.splitext(os.path.basename(f))[0]}.npz"
+                if im is None or os.path.exists(dst) or name == "front":
+                    continue
+                res = model(cv2.cvtColor(im, cv2.COLOR_BGR2RGB)[None]); os.makedirs(os.path.dirname(dst), exist_ok=True)
+                np.savez_compressed(dst, orig_hw=np.array(im.shape[:2]), **res); print(f"[{name}] {os.path.basename(f)}: depth {res['depth'].shape}", flush=True)
+            del model; torch.cuda.empty_cache(); continue
         for eid in range(*args.ep_range):
             ep = f"ep_{eid:03d}"
             for cam in ([chosen[eid]] if chosen and eid in chosen else [] if chosen else args.cam.split(",")):

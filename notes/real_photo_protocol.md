@@ -37,6 +37,10 @@ height, and which photos use the support. Do not crop or edit them (the EXIF foc
 Either outcome is reported. If real images show no such error, the paper says the effect may be specific to
 rendered video.
 
-## Cost
-About 1 minute of GPU. Code needed: `exp/real_photos.py` (corner and region annotation checked by eye,
-pose from the paper, depth comparison), reusing `exp/run_depth.py`.
+## Cost and code
+About 1 minute of GPU. The code exists:
+- `exp/real_photos.py`: focal length and camera pose from the paper's corners, true depth of the known points,
+  comparison with a depth map. Its geometry is checked on simulated frames (`--selftest`): focal length exact,
+  object depth to 0.1 cm.
+- `exp/run_depth.py --images <folder>`: Depth Anything V2 and Depth Pro on a folder of photos (env `depthx`).
+- Still by hand: `annotations.json` with the paper's four corners and the hand region in each photo.

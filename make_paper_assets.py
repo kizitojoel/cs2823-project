@@ -410,7 +410,7 @@ def anchor_table(policy, labels):
     t = stats(policy, "gtB-v100"); r = stats(policy, "robot")
     cap = ("Placing the RGB-only reconstruction in the robot's frame. All rows above the line use the same RGB-only tracks; only the alignment changes. "
            "Needs: L = layout known in the first frame, P = camera pose, K = camera intrinsics, T = table height. "
-           "Travel is the object's labelled travel along the push as a fraction of the truth; errors are median position errors (cm) over "
+           "Travel is the object's labeled travel along the push as a fraction of the truth; errors are median position errors (cm) over "
            f"{labels['rgb']['n_demos']} demonstrations. Success with {N_MAIN} robot demonstrations, {stats(policy, 'reconB-rgb-v100')['n']} seeds; "
            f"robot-only training reaches {pm(r)}\\% and ground-truth labels {pm(t)}\\%.")
     return table(cap, "tab:anchor", "llccccccc"[:8] + "c", r"Alignment of RGB-only tracks & Needs & Travel & Obj.\ err. & Grip.\ err. & Success & Gain & Seeds $\uparrow$", rows, star=True)
@@ -460,7 +460,7 @@ def swap_table(policy):
 
 
 def dose_figure(policy):
-    """Success against the factor by which the labelled travel is scaled (true labels, 100 videos)."""
+    """Success against the factor by which the labeled travel is scaled (true labels, 100 videos)."""
     if (dose_method(0.3, "cube"), N_MAIN) not in policy:
         return
     plt = setup_mpl(); fig, ax = plt.subplots(figsize=(3.3, 2.3)); rb = stats(policy, "robot")
@@ -473,7 +473,7 @@ def dose_figure(policy):
     if mech:   # where the RGB-only labels sit
         tr = np.array([r["cube"]["sim0"]["along"] for r in mech["cube"]]); ax.axvspan(np.percentile(tr, 25), np.percentile(tr, 75), color=GREEN, alpha=0.15, lw=0)
         ax.text(np.median(tr), 93, "RGB-only\nlabels", color=GREEN, fontsize=6.5, ha="center", va="top")
-    ax.set_xlabel("labelled travel / true travel"); ax.set_ylabel("success rate (%)"); ax.set_ylim(30, 95); ax.set_xlim(0.25, 1.55)
+    ax.set_xlabel("labeled travel / true travel"); ax.set_ylabel("success rate (%)"); ax.set_ylim(30, 95); ax.set_xlim(0.25, 1.55)
     ax.set_xticks([0.3, 0.55, 0.85, 1.0, 1.2, 1.5]); ax.legend(loc="lower right", fontsize=6.5, handlelength=1.6, borderaxespad=0.2)
     fig.tight_layout(pad=0.3); fig.savefig(FIGS / "dose.pdf"); plt.close(fig)
 
@@ -581,7 +581,7 @@ def pseudo_table(policy):
         ("Recon., RGB only", "reconB-rgb-v100", "reconB-rgb-pa-v100", "reconB-rgb-patraj-v100"))]
     r2 = float(np.mean([m["idm_r2"] for m in policy[("gtB-pa-v100", N_MAIN)].values()]))
     cap = (f"Using the videos to train the action head directly. Pseudo-actions come from a linear inverse-dynamics model fitted on the {N_MAIN} robot "
-           f"demonstrations (mean $R^2$ {r2:.2f}) and applied to the labelled gripper path. Success (\\%), mean $\\pm$ s.d.\\ over "
+           f"demonstrations (mean $R^2$ {r2:.2f}) and applied to the labeled gripper path. Success (\\%), mean $\\pm$ s.d.\\ over "
            f"{stats(policy, 'gtB-pa-v100')['n']} seeds; robot-only training reaches {pm(stats(policy, 'robot'))}.")
     return table(cap, "tab:pseudo", "lccc", r"Labels & Traj.\ head & Pseudo-act.\ & Both", rows)
 

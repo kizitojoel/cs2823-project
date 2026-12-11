@@ -58,7 +58,7 @@ separately, or using geometry instead of estimated depth, restores the benefit. 
 ## Next TODOs
 1. Paper restructured around the mechanism and pushed to Overleaf 2026-12-10. User to fix the email placeholder in `paper/main.tex`.
 2. Real footage: `notes/real_photo_protocol.md` (photos by the user; `exp/real_photos.py` and `run_depth.py --images` are ready, annotations by hand).
-   Main repo: 19+ local commits not on GitHub (this machine's shell has not accepted GitHub's SSH host key; the user runs `git push`).
+   Main repo is on GitHub (`git push origin main` works from this machine since 2026-12-10).
 3. See `notes/roadmap.md`: DROID, more depth/4D models, SAM 2 masks, image policy, removing first-frame-layout assumption.
 
 ## Compute rules (no wasted GPU)

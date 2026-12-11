@@ -78,10 +78,15 @@ def latest(pattern):
     return json.loads(Path(f[-1]).read_text()) if f else None
 
 
-def mechanism():
-    """Per-video rows of exp/diagnose_depth.py for the selected training views with a fully visible, moving cube."""
-    M = latest("diagnose-depth_*"); L = sorted(glob.glob(str(RESULTS / "labels-rgb_*" / "metrics.json")))
-    if M is None or "gap_err_cm" not in next(iter(M["sets"]["train/rgb"]["per_video"].values())):
+def mechanism(task=""):
+    """Per-video rows of exp/diagnose_depth.py for the selected training views with a fully visible, moving object.
+    task: "" for PushCube, "pick" for PickCube (run stamps ending in "pick", views from results/picklabels-rgb_*)."""
+    runs = [f for f in sorted(glob.glob(str(RESULTS / "diagnose-depth_*" / "metrics.json"))) if Path(f).parent.name.endswith("pick") == (task == "pick")]
+    L = sorted(glob.glob(str(RESULTS / ("picklabels-rgb_*" if task else "labels-rgb_*") / "metrics.json")))
+    if not runs or not L:
+        return None
+    M = json.loads(Path(runs[-1]).read_text())
+    if "gap_err_cm" not in next(iter(M["sets"]["train/rgb"]["per_video"].values())):
         return None
     chosen = {int(k): v["camera"] for k, v in json.loads(Path(L[-1]).read_text())["per_demo"].items()}
     ok = lambda r, o: "sim0" in r.get(o, {}) and r[o]["true_cm"] > 3 and r[o]["visible_frac"] >= 0.9
@@ -224,6 +229,24 @@ def numbers(policy, recon30, labels, pick=None):
     if len(L) >= 6:   # across video-derived label sets: what predicts success?
         e, t, sc = (np.array(x) for x in zip(*[(a, b, st["mean"]) for _, a, b, st in L]))
         mac("PredNumSets", len(L), "{:d}"); mac("PredCorrErr", np.corrcoef(e, sc)[0, 1], "{:.2f}"); mac("PredCorrTravel", np.corrcoef(np.abs(1 - t), sc)[0, 1], "{:.2f}")
+    mp = mechanism("pick")
+    if mp:   # the same analysis on PickCube video
+        c = mp["cube"]; col = lambda k: np.array([r[k] for r in c]); md = lambda R, o, v: float(np.median([r[o][v]["along"] for r in R if v in r[o]]))
+        mac("PickMechNumVideos", len(c), "{:d}"); mac("PickMechGapTrue", abs(np.median(col("gap_true_cm")))); mac("PickMechGapEst", abs(np.median(col("gap_est_cm"))))
+        mac("PickMechGapErr", np.median(np.abs(col("gap_err_cm")))); mac("PickMechFracNear", 100 * (col("gap_err_cm") < 0).mean())
+        mac("PickMechScaleRatio", np.median(col("scale_ratio")), "{:.2f}"); mac("PickMechRotDeg", np.median(col("sim_rot_deg")))
+        for v, tag in (("sim0", "Sim"), ("zscale", "Zscale"), ("objz", "Objz"), ("objk", "Objk")):
+            mac(f"PickMechTravel{tag}", md(c, "cube", v), "{:.2f}"); mac(f"PickMechGripTravel{tag}", md(mp["grip"], "grip", v), "{:.2f}")
+    DP = diagnosis("-pick")
+    for lab, tag in (("rgb", "Rgb"), ("rgbd", "Depth"), ("rgbzscale", "Zscale"), ("rgbgapsim", "Gapsim"), ("rgbobjz", "Objz"), ("rgbobjk", "Objk"), ("rgbpnpall", "Pnpall")):
+        if lab in DP:
+            mac(f"PickLabel{tag}Travel", DP[lab]["travel_ratio"]["p50"], "{:.2f}"); mac(f"PickLabel{tag}Err", DP[lab]["err_cm"]["p50"], "{:.1f}")
+            mac(f"PickLabel{tag}Hand", DP[lab]["tcp_err_cm"]["p50"], "{:.1f}")
+        m = f"reconB-{lab}-v100"
+        if pick and (m, N_MAIN) in pick:
+            st = stats(pick, m, N_MAIN); mac(f"PickSuccRecon{tag}", st["mean"]); mac(f"PickGainRecon{tag}", st["gain"]); mac(f"PickGainSemRecon{tag}", st["gain_sem"])
+    if pick and ("gtB-v100", N_MAIN) in pick:
+        mac("PickSuccTrueSub", stats(pick, "gtB-v100", N_MAIN)["mean"])
     dm = latest("diagnose-depthmaps_*")
     if dm:
         for model, tag in (("front", "Front"), ("dav2", "Dav"), ("dpro", "Dpro")):
@@ -413,9 +436,9 @@ def pickrecon_table(pick, labels_pick):
         d = D[lab]; st = stats(pick, method, n)
         return f"{name} & {d['travel_ratio']['p50']:.2f} & {d['err_cm']['p50']:.1f} & {d['tcp_err_cm']['p50']:.1f} & {pm(st)} & {gain(st)} \\\\"
     have = lambda fix: (f"reconB-rgb{fix}-v100", n) in pick and "rgb" + fix in D
-    rows = [row("One similarity for the scene (standard)", "rgb", "reconB-rgb-v100")]
-    rows += [row(name, "rgb" + fix, f"reconB-rgb{fix}-v100") for fix, name in (("gapsim", "One similarity, gripper--object depth corrected"), ("objz", "Each object anchored on its own"),
-             ("objk", "Each object anchored, true intrinsics"), ("pnpall", "Object and gripper by PnP")) if have(fix)]
+    rows = [row("One similarity (standard)", "rgb", "reconB-rgb-v100")]
+    rows += [row(name, "rgb" + fix, f"reconB-rgb{fix}-v100") for fix, name in (("zscale", "One depth scale, no similarity"), ("gapsim", "One similarity, depth gap corrected"),
+             ("objz", "Per object"), ("objk", "Per object, true intrinsics"), ("pnpall", "Object and gripper by PnP")) if have(fix)]
     rows += [r"\midrule", row("True depth and cameras", "rgbd", "reconB-rgbd-v100")]
     cap = (f"PickCube: labels reconstructed from rendered video of {labels_pick['rgb']['n_demos']} demonstrations under each alignment. Columns as in \\cref{{tab:anchor}}; "
            f"travel is measured along the object's full 3D displacement. Robot-only training reaches {pm(stats(pick, 'robot', n))}\\% and ground-truth labels for the same "

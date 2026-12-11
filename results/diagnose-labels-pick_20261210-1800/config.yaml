@@ -1,0 +1,14 @@
+demo: /n/home13/jkizito/.maniskill/demos/PickCube-v1/motionplanning/trajectory.state.pd_ee_delta_pos.physx_cpu.h5
+env: PickCube-v1
+labels:
+- rgb=data/labels/pick_rgb.npz
+- rgbd=data/labels/pick_rgbd.npz
+- rgbgapsim=data/labels/pick_rgbgapsim.npz
+- rgbobjz=data/labels/pick_rgbobjz.npz
+- rgbobjk=data/labels/pick_rgbobjk.npz
+- rgbpnpall=data/labels/pick_rgbpnpall.npz
+- rgbzscale=data/labels/pick_rgbzscale.npz
+results: results
+run_id: diagnose-labels-pick_20261210-1800
+slurm_job: '1233883'
+stamp: 20261210-1800

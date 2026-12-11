@@ -1,0 +1,8 @@
+modes: rgb
+results: results
+run_id: diagnose-depth_20261210-1800pick
+sets:
+- train=data/pick_train:data/pick_train_tracks
+slurm_job: '1233884'
+stamp: 20261210-1800pick
+views: results/picklabels-rgb_20261210-1800/metrics.json

@@ -212,7 +212,7 @@ def numbers(policy, recon30, labels, pick=None):
     if mech:
         c = mech["cube"]; col = lambda k: np.array([r[k] for r in c]); var = lambda R, o, v, k: float(np.median([r[o][v][k] for r in R if v in r[o] and r[o][v][k] is not None]))
         gap = col("gap_err_cm"); tr = np.array([r["cube"]["sim0"]["along"] for r in c]); sr = col("scale_ratio")
-        mac("MechNumVideos", len(c), "{:d}")
+        mac("MechNumVideos", len(c), "{:d}"); mac("MechCubePx", np.median(col("cube_px")))
         mac("MechGapTrue", abs(np.median(col("gap_true_cm")))); mac("MechGapEst", abs(np.median(col("gap_est_cm")))); mac("MechGapErr", np.median(np.abs(gap)))
         mac("MechGapRatio", np.median(col("gap_est_cm") / col("gap_true_cm")), "{:.1f}"); mac("MechFracNear", 100 * (gap < 0).mean())
         mac("MechScaleRatio", np.median(sr), "{:.2f}"); mac("MechRotDeg", np.median(col("sim_rot_deg"))); mac("MechFocalRatio", np.median(col("focal_ratio_front")), "{:.2f}")
@@ -247,6 +247,8 @@ def numbers(policy, recon30, labels, pick=None):
             st = stats(pick, m, N_MAIN); mac(f"PickSuccRecon{tag}", st["mean"]); mac(f"PickGainRecon{tag}", st["gain"]); mac(f"PickGainSemRecon{tag}", st["gain_sem"])
     if pick and ("gtB-v100", N_MAIN) in pick:
         mac("PickSuccTrueSub", stats(pick, "gtB-v100", N_MAIN)["mean"])
+    if labels.get("__pick__", {}).get("rgb"):
+        mac("PickLabelRgbValid", 100 * labels["__pick__"]["rgb"]["valid_frac_mean"], "{:.1f}")
     dm = latest("diagnose-depthmaps_*")
     if dm:
         for model, tag in (("front", "Front"), ("dav2", "Dav"), ("dpro", "Dpro")):
@@ -606,7 +608,7 @@ def pick_table(pick):
             (r"+ cube travel $\times 0.55$", "gtB-motion0.55cube"), (r"+ cube, gripper travel $\times 0.55$", "gtB-motion0.55both"))
             if (m + suffix, n) in pick]
     cap = (f"Second task: PickCube, {n} robot demonstrations, ground-truth labels from 300 action-free demonstrations "
-           f"({stats(pick, 'robot' + suffix, n)['n']} seeds); the noise and travel rows corrupt those labels. No video was reconstructed for this task.")
+           f"({stats(pick, 'robot' + suffix, n)['n']} seeds); the noise and travel rows corrupt those labels. Labels reconstructed from video are in \\cref{{tab:pickrecon}}.")
     return table(cap, "tab:pick", "lccc", r"Training data & Success & Gain & Seeds $\uparrow$", rows)
 
 

@@ -56,7 +56,8 @@ separately, or using geometry instead of estimated depth, restores the benefit. 
 | side results (appendix) | design C 0.75; 2D tracks 0.63; 2D boxes 0.42; pseudo-actions 0.56-0.72; 3000 steps: same gains | |
 
 ## Next TODOs
-1. Paper restructured around the mechanism and pushed to Overleaf 2026-12-10. User to fix the email placeholder in `paper/main.tex`.
+1. Paper is at the course limit (2026-12-11): main text 4 pages in two-column format, appendix and references not counted.
+   Keep it there. New material goes in the appendix. Prose style: short, plain, no semicolons, American spelling.
 2. Real footage: `notes/real_photo_protocol.md` (photos by the user; `exp/real_photos.py` and `run_depth.py --images` are ready, annotations by hand).
    Main repo is on GitHub (`git push origin main` works from this machine since 2026-12-10).
 3. See `notes/roadmap.md`: DROID, more depth/4D models, SAM 2 masks, image policy, removing first-frame-layout assumption.
